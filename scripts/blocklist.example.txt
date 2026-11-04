@@ -1,0 +1,4 @@
+# One term per line, case-insensitive. Copy to scripts/blocklist.txt (git-ignored) and add
+# the names, addresses and parties that must never reach a hosted model.
+Example Person
+Example Street 1
