@@ -1,0 +1,573 @@
+Source: https://e-justice.europa.eu/topics/taking-legal-action/legal-systems-eu-and-national/national-justice-systems/be_en
+
+Save as PDF
+
+Save as PDF
+
+Find information per region
+
+Belgium
+
+Bulgaria
+
+Czechia
+
+Denmark
+
+Germany
+
+Estonia
+
+Ireland
+
+Greece
+
+Spain
+
+France
+
+Croatia
+
+Italy
+
+Cyprus
+
+Latvia
+
+Lithuania
+
+Luxembourg
+
+Hungary
+
+Malta
+
+Netherlands
+
+Austria
+
+Poland
+
+Portugal
+
+Romania
+
+Slovenia
+
+Slovakia
+
+Finland
+
+Sweden
+
+The judicial system
+
+The Belgian judicial system is a system in the civil law tradition, in which a set of codified rules is applied and interpreted by judges.
+
+The organisation of the courts in Belgium is a solely federal responsibility.
+
+Principles
+
+Before setting out the court system in Belgium, it is useful to look at some constitutional and general principles relating to the organisation of the judiciary.
+
+Alongside the legislative power and the executive power, the Constitution established the judicial power, exercised by the law courts. The courts thus constitute an independent power alongside the other constitutional powers.
+
+The judicial power is exercised by the courts in accordance with the constitutional and legal provisions. The role of the judiciary is to judge cases. When it rules in disputes between citizens, it applies the civil law, and where a person has committed an offence it applies the criminal law. A distinction is made between the judges adjudicating cases in court (la magistrature assise/de zittende magistratuur, ‘sitting judges’) and the law officers who work in the State Counsel’s Office or Prosecutor’s Office (ministère public/openbaar ministerie), who essentially bring prosecutions (la magistrature debout/de staande magistratuur, ‘standing judges’, also known as the parquet/parket, ‘the well of the court’).
+
+Under Articles 144 and 145 of the Constitution, disputes about civil rights belong exclusively to the competence of the courts, and disputes concerning political rights belong to the competence of the courts except where otherwise provided for by the law.
+
+A court or other body capable of rendering judgment can be established only by statute. Under Article 146 of the Belgian Constitution, no extraordinary courts or commissions may be created, no matter what they may be called.
+
+Court hearings are public, unless public access would endanger morals or the peace; if such is the case, the Court so declares in a judgment (Article 148(1) of the Constitution). The principle of public hearings ensures the transparency of justice.
+
+A judgment must state the reasons on which it is based. It is delivered in public (Article 149 of the Constitution). The requirement to give reasons imposed by the Constitution and by Article 780 of the Judicial Code (Code Judiciaire/Gerechtelijk Wetboek) means that the court must respond to the factual and legal arguments put forward in the parties’ submission. The reasons must be given in full and must be clear, precise and sufficient. The requirement to give reasons, like the independence of the judiciary, protects the litigant against possible arbitrary action, and he or she can decide in the light of the reasons given whether to lodge an appeal before an appeal court or the Court of Cassation (Cour de cassation/Hof van Cassatie).
+
+Article 151(1) of the Constitution provides for the independence of judges in the exercise of their office, and the independence of the State Counsel’s Office in the conduct of investigations and prosecutions in individual cases, subject only to the right of the responsible minister to order that a prosecution be brought and to issue binding criminal policy guidelines, including guidelines on investigation and prosecution policy.
+
+Under Article 151(4), judges are appointed by the King under the conditions and in the manner specified by the law.
+
+Judges are appointed for life. They retire at an age determined by law and receive a pension provided for by law. A judge can be deprived of his or her position or suspended only by a court judgment. A judge can be transferred only by appointing him or her to a new position and only with his or her consent (Article 152 of the Constitution). Officers of the State Counsel’s Office are likewise appointed and dismissed by the King (Article 153 of the Constitution).
+
+Salaries of members of the judiciary are determined by the law (Article 154 of the Constitution).
+
+Judges cannot accept a salaried position from a government, unless they act free of charge and the position does not entail an incompatibility as determined by the law (Article 155 of the Constitution).
+
+Type of court
+
+Belgium has five major judicial areas, each within the jurisdiction of a court of appeal (cour d’appel/hof van beroep), of which there are five: Brussels, Liege, Mons, Ghent and Antwerp.
+
+These areas are divided into judicial districts (arrondissements judiciaires/gerechtelijke arrondissementen), each having a court of first instance (tribunal de première instance/rechtbank van eerste aanleg). There are 12 judicial districts in the country. The Brussels judicial district has two courts of first instance, one of which is Dutch-speaking and the other French-speaking.
+
+In addition, the judicial districts have 9 labour tribunals (tribunaux du travail/arbeidsrechtbanken) and 9 commercial courts (tribunaux de commerce/rechtbanken van koophandel).
+
+The districts are divided, in turn, into judicial cantons (canton judiciaire/gerechtelijk kanton), each with a civil magistrate’s court (justice de paix/vredegrerecht). There are 187 cantons in the country.
+
+Each of the ten provinces, as well as the Brussels Capital administrative district, has an assize court (cour d’assises/hof van assisen). The assize court is not a permanent court. It is convened whenever an accused person is committed for trial before it.
+
+The type of court that must hear the case is determined by the nature and severity of the offence, or the nature of the dispute, and also the size of the sums involved.
+
+In some circumstances it is the nature of the dispute that determines the court with jurisdiction. Thus, a civil magistrate’s court has jurisdiction over neighbourhood disputes, and the court of first instance has jurisdiction over divorce. In other cases it is the capacity of the parties that determines the appropriate court. Generally, most disputes between traders go before the commercial court.
+
+Once the type of court with jurisdiction has been determined, it is necessary to designate the place where the case will be considered.
+
+In civil matters the proceedings may be heard before the court of the defendant’s place of residence or before the court of the place where the obligation was contracted or was to be performed.
+
+In criminal matters jurisdiction lies with the court of the place where the offence was committed, the court of the place where the suspect resides, or the court of the place where the suspect may be found. In the case of legal persons, the court with jurisdiction is the court of the place where the legal person has its registered office or its principal place of business.
+
+Courts and their hierarchy
+
+The ordinary courts are organised in a hierarchy. The structure of courts is as follows:
+
+4
+COURT OF CASSATION
+
+3
+Appeal courts
+Labour courts
+Assize courts
+
+2
+First instance courts
+Labour tribunals
+Commercial courts
+
+1
+Civil magistrates
+Police courts
+
+The judgments of lower courts are called jugements/vonnissen. Judgments of the appeal courts, the employment courts, the assize courts and the Court of Cassation are called arrêts/arresten.
+
+Civil courts mainly deal with private disputes between persons, both natural and legal.
+
+The purpose of the criminal courts is to penalise the perpetrators of punishable acts by means of the sentences prescribed by law (imprisonment, community service, fine, etc.).
+
+There are occasions when one of the parties does not agree with a judgment. Various forms of redress are open to the parties to the litigation or, in certain cases, to third parties to obtain a fresh judgment. Redress procedures fall into two categories: ordinary redress procedures and extraordinary redress procedures.
+
+There are two types of ordinary redress procedure: objection (opposition/oppositie) and appeal on points of fact and law (appel/hoger beroep).
+The objection procedure allows a defendant to object to a judgment. In this case, the case can be reconsidered by the court that ruled on it.
+Apart from a limited number of instances when it is not possible, appeal on points of fact and law is a right that may be exercised by any of the parties concerned. A convicted person, a party claiming damages, an applicant, a defendant or the State Counsel’s Office have the opportunity to have the case heard a second time. The appeal is always considered by a court higher than the one delivering the initial judgment.
+
+The following table gives an overview of the courts dealing with appeals, depending on which body issued the judgment being appealed:
+
+Judgment
+Appeal
+
+Civil magistrate
+civil cases
+Court of first instance (civil section)
+
+commercial cases
+Commercial court
+
+Police court
+criminal cases
+Court of first instance (Criminal court)
+
+civil cases
+Court of first instance (Civil court)
+
+Labour tribunal
+Labour court
+
+Court of first instance
+Court of appeal
+
+Commercial court
+Court of appeal
+
+At the appeal stage the judges (of the court of first instance or the court of appeal) deliberate the merits of the case for a second and last time and give a final ruling. The parties, however, still have the opportunity to bring an appeal on points of law (pourvoi/cassatieberoep) before the Court of Cassation.
+
+In addition to these ordinary redress procedures, therefore, there are ‘extraordinary’ procedures, the main one being the appeal on points of law to the court of Cassation. Appeal to the Court of Cassation does not constitute a third instance or a third level of court. The Court of Cassation does not examine the facts of the case referred to it, but rather whether the judgment complies with the law.
+
+In addition to the courts mentioned above, two other types of court exist in Belgium. They have a monitoring role: the Council of State (Conseil d'Etat/Raad van State) and the Constitutional Court (Cour Constitutionnelle/Constitutionele Hof). The Council of State is a superior administrative court and monitors the administration. It considers applications from members of the public who believe that an administrative body has not observed the law. The role of the Constitutional Court is to ensure that acts, decrees and ordinances are in conformity with the Constitution and to oversee proper separation of powers between the public authorities.
+
+Legal databases
+
+The portal of the judiciary of Belgium gives access, among other things, to judgments, legislation and the Official Gazette (Moniteur belge/Belgisch Staatsblad).
+
+Is access to these databases free of charge?
+
+Yes, access to the database is free of charge.
+
+Related links
+
+Federal Public Service for Justice
+
+Last update:
+29/08/2025
+
+The national language version of this page is maintained by the respective Member State. The translations have been done by the European Commission service. Possible changes introduced in the original by the competent national authority may not be yet reflected in the translations. The European Commission accepts no responsibility or liability whatsoever with regard to any information or data contained or referred to in this document. Please refer to the legal notice to see copyright rules for the Member State responsible for this page.
+
+Source: https://e-justice.europa.eu/topics/taking-legal-action/legal-systems-eu-and-national/national-ordinary-courts/be_en
+
+Save as PDF
+
+Save as PDF
+
+Find information per region
+
+Belgium
+
+Bulgaria
+
+Czechia
+
+Denmark
+
+Germany
+
+Estonia
+
+Ireland
+
+Greece
+
+Spain
+
+France
+
+Croatia
+
+Italy
+
+Cyprus
+
+Latvia
+
+Lithuania
+
+Luxembourg
+
+Hungary
+
+Malta
+
+Netherlands
+
+Austria
+
+Poland
+
+Portugal
+
+Romania
+
+Slovenia
+
+Slovakia
+
+Finland
+
+Sweden
+
+Ordinary courts - introduction
+
+Supreme court
+
+Court of Cassation (Cour de cassation/Hof van Cassatie): this is the supreme court – the ‘court of courts’ – which sits in Brussels.
+
+Court of assizes
+
+There is a court of assizes (cour d’assises/hof van assisen) for each of the 10 provinces and for the Brussels administrative district. It is not a permanent court but is convened whenever accused persons are sent before it.
+
+Appeal courts
+
+Court of appeal (cour d’appel/hof van beroep): there are five courts of appeal in Belgium:
+
+Brussels (for the judicial districts of Walloon Brabant, Leuven and Brussels),
+
+Liège (for the judicial districts of Liège, Eupen, Namur and Luxembourg),
+
+Mons (for the judicial district of Hainaut),
+
+Ghent (for the judicial districts of West Flanders and East Flanders),
+
+Antwerp (for the judicial districts of Antwerp and Limburg).
+
+Labour court (cour du travail/arbeidshof): there are five labour courts in Belgium. These are the appeal courts specialising in employment law. They have the same territorial jurisdiction as the courts of appeal mentioned above.
+
+Courts of first instance
+
+Court of first instance (tribunal de première instance/rechtbank van eerste aanleg): there are 13 courts of first instance in Belgium (one for each judicial district and two in the Brussels district – one Dutch-speaking and one French-speaking).
+
+Labour tribunal (tribunal du travail/arbeidsrechtbank): there are nine labour tribunals in Belgium (in principle, one in the territorial jurisdiction of each court of appeal, except for the territorial jurisdiction of the Brussels court of appeal, where there are labour tribunals in Leuven and Nivelles and two more in Brussels itself – one Dutch-speaking and one French-speaking – and except for the judicial district of Eupen).
+
+Business court (tribunal de l’entreprise/ondernemingsrechtbank): there are nine business courts in Belgium (in principle, one in the territorial jurisdiction of each court of appeal, except for the territorial jurisdiction of the Brussels court of appeal, where there are business courts in Leuven and Nivelles and two more in Brussels itself – one Dutch-speaking and one French-speaking – and except for the judicial district of Eupen).
+
+Inferior or local courts
+
+Justice of the peace court (justice de paix/vredegerecht): there are 187 justice of the peace courts in Belgium (one for each judicial canton).
+
+Police court (tribunal de police/politierechtbank): there are 15 police courts in Belgium, i.e. one for each judicial district, except for Brussels where there are four.
+
+Jurisdiction of the courts
+
+Justice of the peace court
+
+The justice of the peace court deals with all claims below €5 000 that are not exclusively assigned to another court. The justice of the peace (juge de paix/vrederechter) also has jurisdiction over disputes concerning leases, nuisance, easements and compulsory purchases, whatever the sum involved, and to order interim measures in disputes between spouses. Except in cases where the claim does not exceed €2 000, judgments of the justice of the peace are open to appeal before the court of first instance.
+
+Police court
+
+The police court is a criminal and civil court that considers summary offences (contraventions/overtredingen), indictable offences (délits/wanbedrijven) that are being treated as summary offences, breaches of specific laws (such as the Rural Code (Code rural/Veldwetboek) or the Forestry Code (Code forestier/Boswetboek)), claims for damages resulting from road traffic accidents, and road traffic offences. Judgments of the police court are open to appeal before the court of first instance, except in the matters listed in the Judicial Code (Code judiciaire/Gerechtelijk Wetboek) where the claim does not exceed €1 240.
+
+Court of first instance
+
+The court of first instance has jurisdiction over all disputes that are not assigned by law to other courts. It therefore has residual jurisdiction.
+
+The court of first instance is subdivided into four sections: the civil court, the criminal court, the family court and the juvenile court. Since 2007 there has also been a section called the sentence enforcement court at the courts of first instance in Antwerp, Brussels, East Flanders, Liège and Hainaut.
+
+Civil court
+
+The civil court (tribunal civil/burgerlijke rechtbank) deals with matters of personal status. It also has jurisdiction over disputes involving sums of more than €1 860, disputes concerning inheritance rights or copyright, and appeals against judgments delivered by a justice of the peace.
+
+Criminal court
+
+The criminal court (tribunal correctionnel/correctionele rechtbank) tries all offences and serious offences (crimes/misdaden), such as deception, fraud, manslaughter, burglary or robbery, that are being treated as indictable offences. It also hears appeals against judgments delivered by a police court.
+
+A matter may be brought before the criminal court in one of two ways: by means of a direct summons issued by the public prosecutor’s office (ministère public/openbaar ministerie) or a party claiming damages, or by means of an order made by the pre-trial bench of the court of first instance, which determines, at the end of a pre-trial investigation (instruction/gerechtelijk onderzoek), whether or not the accused is to be committed for trial before the criminal court.
+
+The pre-trial bench (chambre du conseil/raadkamer) handles pre-trial investigations. It consists of a judge of the court of first instance sitting alone, who considers whether the case should be referred to the criminal court or whether the accused should be discharged (non lieu/buitenvervolginstelling). It is also the pre-trial bench that decides whether the accused is to be detained on remand or released, if necessary subject to certain conditions, either on a month-to-month basis or, in the case of a serious indictable offence that cannot be treated as an indictable offence, every three months.
+
+Detention on remand (détention préventive/voorlopige hechtenis) is a security measure whereby a person suspected of having committed an indictable offence or a serious indictable offence is held on remand pending trial. It may be ordered in order to prevent the suspect from failing to appear before the judge, committing other offences in the meantime, attempting to dispose of evidence, or contacting other persons (for example in order to influence witnesses or co-defendants). Suspects who are ultimately acquitted or against whom proceedings are dropped may seek compensation from the Minister for Justice for the time unjustly spent in prison. In order to receive this compensation for unjustified detention (indemnité en cas de détention inopérante/vergoeding wegens onwerkzame hechtenis), two conditions must be met: the suspect must have been detained for more than eight days, and must not have caused the detention or continued detention by his or her personal conduct. The Minister assesses the latter condition very strictly.
+
+Decisions of the pre-trial bench may be challenged on appeal before the indictment section (chambre des mises en accusation/kamer van inbeschuldigingstelling) of the court of appeal. This is the section that deals with pre-trial investigations at appeal court level.
+
+Juvenile court
+
+The juvenile sections that form the juvenile court (tribunal de la jeunesse/jeugdrechtbank) have jurisdiction over matters involving juveniles at risk and juveniles who have committed criminal offences.
+
+Only the public prosecutor’s office can decide whether or not a case should be brought before the juvenile court. Unlike in civil matters, cases cannot be brought by individuals. Juveniles can be brought before the juvenile court in two cases.
+
+Firstly, if they have committed an offence, the police will give their name to the public prosecutor’s office. The latter then decides whether the events are sufficiently serious to be referred to the juvenile judge.
+
+Secondly, if juveniles are experiencing a difficult situation at home, they will probably already have had contact with a youth office (service d’aide à la jeunesse). If no solution can be found to their situation, the youth office refers the case to a mediation committee (commission de médiation) that deals with special support for young people. If necessary, this mediation committee can ask the public prosecutor’s office to refer the case to the juvenile court so that appropriate measures can be taken.
+
+Family court
+
+The family court (tribunal de la famille/familierechtbank) has jurisdiction to hear all family-related disputes in accordance with Articles 572bis and 577(3) of the Judicial Code.
+
+Barring exceptions, the court has jurisdiction over the following matters, regardless of the sum involved in the dispute:
+
+any application involving personal status and its consequences: disputes in relation to marriage or its obligations, divorce and its property consequences, establishment or contesting of a parent-child relationship, contesting of certain decisions made by registrars, etc.;
+
+any application involving legal cohabitation and its consequences: measures relating to the property of cohabitants, cancellation of legal cohabitations, etc.;
+
+any application involving children: determination of the exercise of parental responsibility and/or living arrangements, determination of contact rights, etc.;
+
+any application involving maintenance obligations: setting or amending maintenance for a former spouse or parent, determination or adaptation of a maintenance contribution, etc.;
+
+certain applications involving family allowances: determination of the claimant of family allowances or contesting of the payment of family allowances to the claimant;
+
+any application involving the property of a family: gifts of property from family property, settlement of property belonging to spouses, disputes with regard to inheritances (e.g. waiver of inheritances), etc.;
+
+any application involving a temporary ban on residence in the event of domestic violence.
+
+The court also has jurisdiction to order interim and urgent measures.
+
+Lastly, it also has jurisdiction to hear any appeals against judgments delivered by justices of the peace regarding persons lacking in capacity.
+
+Sentence enforcement courts
+
+The sentence enforcement court (tribunal de l’application des peines/strafuitvoeringsrechtbank) delivers judgments on the legal status outside prison of persons sentenced to deprivation of liberty. The court can allow the following arrangements: limited detention (détention limitée/beperkte detentie), electronic surveillance, conditional release (libération conditionnelle/voorwaardelijke invrijheidstelling) and provisional release (mise en liberté provisoire/voorlopige invrijheidstelling) with a view to expulsion or return to the country of origin. Decisions of the sentence enforcement courts may be appealed to the Court of Cassation by the public prosecutor’s office or by the convicted person.
+
+Appeals against decisions of the court of first instance
+
+Except in the case of decisions made by a sentence enforcement court, when a party or the public prosecutor’s office is not satisfied with a judgment delivered by a court of first instance, they can appeal the judgment, provided that it was delivered at first instance, i.e. it was not itself delivered on an appeal against a decision given by a police court or justice of the peace. In this case, the appeal is heard by the court of appeal, irrespective of whether the contested judgment was delivered by a civil court, criminal court or juvenile court.
+
+Labour tribunal
+
+A labour tribunal has jurisdiction over social matters: social security (pensions, unemployment, etc.), industrial disputes (employment contracts, labour regulations, etc.) and industrial accidents. It also rules on applications for arrangements with creditors (règlement collectif de dettes/collectieve schuldenregeling) submitted by individuals.
+
+A labour tribunal consists of various sections. Except where otherwise provided by the Judicial Code, these consist of a professional judge, who presides, and two lay judges. Depending on the nature of the case being heard by the tribunal, the lay judges represent the workers, employers or self-employed persons. They are appointed after being nominated by organisations in the world of work (employers, white‑collar workers, manual workers or self-employed persons). In this role, the public prosecutor is known as the public prosecutor for labour (auditeur du travail/arbeidsauditeur), and their office as the auditorat du travail/arbeidsauditoraat.
+
+A party who disagrees with the judgment of the labour tribunal can appeal to the labour court.
+
+Business court
+
+The business court has jurisdiction over disputes between businesses, regardless of the amount involved.
+
+Individuals can also bring actions against businesses before the business court.
+
+The business court hears disputes between businesses, namely natural persons working on a self-employed basis (traders, liberal professions and directors), legal persons (companies, associations and foundations) and organisations without legal personality. Disputes must not come under the special jurisdiction of other courts and, with regard to natural persons, they must not involve an act that is clearly unconnected with the business.
+
+The business court comprises one or more sections. Each section consists of a professional judge and two lay judges. These lay judges are not professional judges, but rather entrepreneurs, company directors, accountants, auditors, etc. They assist the professional judge by providing their experience of the business world.
+
+In certain cases, the public prosecutor’s office brings cases before the business court, in which it is represented by the public prosecutor, one or more senior deputies and one or more other deputies.
+
+If a party wishes to challenge a judgment of the business court, they lodge an appeal before the court of appeal. The contested judgment must, however, have been delivered at first instance.
+
+Courts of appeal and labour courts
+
+A court of appeal consists of several sections.
+
+Civil sections (chambres civiles/burgerlijke kamers) consider appeals against judgments delivered at first instance by the civil sections of the courts of first instance and by the commercial courts.
+
+Criminal sections (chambres correctionnelles/correctionele kamers) consider appeals against judgments delivered at first instance by the criminal courts.
+
+Juvenile sections (chambres de la jeunesse/kamers in jeugdzaken) consider appeals against judgments delivered at first instance by the juvenile courts.
+
+The indictment section (chambre des mises en accusation/kamer van inbeschuldigingstelling) deals with pre-trial investigations and hears appeals against decisions of the pre-trial bench of the court of first instance. It is also the indictment section that refers suspects to the court of assizes when they have allegedly committed serious indictable crimes, press offences or political offences.
+
+As with the labour tribunal, the sections of the labour court consist of a professional judge and two or four lay judges. The labour court considers appeals against decisions of the labour tribunals.
+
+Court of assizes
+
+Serious indictable crimes
+
+When a person is accused of a serious indictable offence (crime/misdaad) that cannot be treated or is not being treated as an indictable offence (délit/wanbedrijf), he or she is summoned to appear before the court of assizes in order to be tried by jury.
+
+The court of assizes is presided over by a professional judge, assisted by two other judges who are also professionals. The judges do not rule on the guilt or innocence of the accused. It is for the members of the jury, or jurors, to decide whether or not the accused has committed the offence. Jurors are chosen by drawing lots from the population. Any Belgian citizen aged between 28 and 65 may be called upon to undertake jury service, provided that he or she is able to freely exercise his or her civil and political rights, can read and write, and has never been sentenced to more than four months’ imprisonment or more than 60 hours’ community service.
+
+Assize court proceedings start with the reading of the indictment, summarising the fact-finding process and setting out the main evidence gathered during the pre-trial investigation. Then, the witnesses and persons involved in the pre-trial investigation are heard. These hearings are intended to enable the jurors, who have not been able to consult the case-file, to form an opinion. Next, the public prosecutor delivers the prosecutor’s address requesting a specific sentence, parties claiming damages are heard, and the defence lawyers present their pleadings. The accused is also heard. He or she answers questions put by the presiding judge, provides explanations, and may also plead his or her innocence. At the end of the proceedings, the twelve jurors retire behind closed doors. They have to deliver a verdict on the guilt or innocence of the accused. They decide by vote, and their decision may be qualified. They may, for example, find the accused guilty while recognising the existence of extenuating circumstances. If the accused is found guilty, the professional judges and the jurors then jointly determine the sentence to be imposed. This decision is taken by absolute majority. The decision on the guilt of the accused must be reasoned.
+
+In principle, a judgment of the court of assizes is not open to an appeal (appel/hoger beroep). However, the convicted person, a party claiming damages or the public prosecutor’s office may bring an appeal to the Court of Cassation (pourvoi en cassation/cassatieberoep) . If the Court of Cassation quashes a conviction, it sends the case back to another court of assizes, which must rule on the case afresh.
+
+Press offences and political offences
+
+A press offence (délit de presse/drukpersmisdrijf) is where there is criminal expression of thought through texts of which multiple copies are distributed by means of a technical process. A political offence (délit politique/politiek misdrijf) is an offence committed for a political reason and for political purposes. Political offences and press offences are tried by the court of assizes, except in the case of press offences motivated by racism or xenophobia.
+
+Court of Cassation
+
+The Court of Cassation is the guarantor ensuring that courts and tribunals act in accordance with the law. It has jurisdiction over the whole of Belgium. The Court of Cassation does not rule on the facts but only on questions of law. An appeal to the Court of Cassation may be lodged only on points of law, therefore on the grounds that there has been a breach of the law or of a general principle of law. Appeals can be brought before the Court of Cassation only against judgments delivered at last instance, i.e. judgments against which it is no longer possible to lodge an appeal.
+
+The Court of Cassation consists of a first president, a president, section presidents and ordinary judges. The public prosecutor’s office is represented by the Chief Prosecutor at the Court of Cassation or by an advocate-general. The Court consists of three divisions: the first division considers civil, commercial, tax and disciplinary cases; the second hears criminal cases, and the third deals with cases concerning employment and social security law. Each of these divisions has a French-language section and a Dutch-language section. In each section the number of judges sitting in a case is usually five.
+
+Before giving judgment, the court hears the opinion of the public prosecutor at the Court of Cassation. The court may decide to dismiss the appeal. If it does not accept the arguments put forward, it dismisses the appeal and the contested judgment becomes final. If it takes the view that the contested judgment is indeed faulty on a point of law, it quashes the judgment, in whole or in part, and may or may not refer the case back. If it concludes that the substance of the case should be reconsidered, the case is referred back to a court or tribunal at the same level as the one that delivered the contested judgment. The case is never referred back to the original court.
+
+Note
+
+It should be noted that, alongside the civil courts, the criminal sections of the court of appeal, the court of assizes, the criminal sections of the court of first instance (criminal court) and the police court (when it hears criminal cases) also hear civil applications (mainly for damages) lodged by parties claiming damages in criminal proceedings, i.e. victims of criminal offences in the broadest sense.
+
+Further information on Belgian courts and tribunals is available from the portal of the Judiciary in Belgium.
+
+Is access to the database free of charge?
+
+Yes, access to the database is free of charge.
+
+Related links
+
+Federal Public Service for Justice
+
+Last update:
+28/07/2022
+
+The national language version of this page is maintained by the respective Member State. The translations have been done by the European Commission service. Possible changes introduced in the original by the competent national authority may not be yet reflected in the translations. The European Commission accepts no responsibility or liability whatsoever with regard to any information or data contained or referred to in this document. Please refer to the legal notice to see copyright rules for the Member State responsible for this page.
+
+Source: https://e-justice.europa.eu/topics/taking-legal-action/legal-systems-eu-and-national/national-specialised-courts/be_en
+
+Save as PDF
+
+Save as PDF
+
+Find information per region
+
+Belgium
+
+Bulgaria
+
+Czechia
+
+Denmark
+
+Germany
+
+Estonia
+
+Ireland
+
+Greece
+
+Spain
+
+France
+
+Croatia
+
+Italy
+
+Cyprus
+
+Latvia
+
+Lithuania
+
+Luxembourg
+
+Hungary
+
+Malta
+
+Netherlands
+
+Austria
+
+Poland
+
+Portugal
+
+Romania
+
+Slovenia
+
+Slovakia
+
+Finland
+
+Sweden
+
+Specialised courts
+
+All information concerning courts specialising in a particular field (employment law, commercial law) may be found in the ‘Ordinary courts’ section.
+
+Constitutional Court
+
+The Constitutional Court examines conformity of acts, decrees and ordinances with the Constitution. It also oversees proper division of powers between the federated entities and the federal State.
+
+It is a court consisting of 12 judges who ensure that the Constitution is observed by Belgian legislators. It may annul and suspend acts, decrees and ordinances. The Constitutional Court was conceived as a specialised court. Because of its particular role, it is independent of the legislature, the executive and the judiciary.
+
+It succeeded the ‘Court of Arbitration’, established in 1980 at the time when Belgium was progressively being transformed into a federal State. It was given its first name by the Constituent Assembly because of its original role as arbitrator between the various legislators, that of the federal State and those of the Communities and the Regions. Its role was thus limited to monitoring the conformity of acts, decrees and ordinances with the rules on division of powers contained in the Constitution and acts of institutional reform.
+
+The name ‘Constitutional Court’, which it has had since 7 May 2007, is more in keeping with its powers, which have been extended to monitoring acts, decrees and ordinances with regard to Title II of the Constitution (Articles 8 to 32 relating to the rights and freedoms of Belgians), and also Articles 170 and 172 (legality and equality of taxes) and 191 (protection of foreign nationals).
+
+Six judges belong to the French language group, six to the Dutch language group. One of the judges must have an adequate knowledge of German. In each language group three judges have at least five years’ experience as members of a parliamentary assembly and three judges have practised law (lecturer in law at a Belgian university, judge at the Court of Cassation or the Council of State, legal secretary at the Constitutional Court).
+
+Source: Internet site of the Constitutional Court.
+
+Administrative courts
+
+Council of State
+
+The Council of State, both an advisory and a judicial institution where the legislature, the executive and the judiciary come together, primarily owes its existence to the legislator’s desire to offer all natural or legal persons effective recourse against irregular administrative acts that may have harmed them.
+
+As a result the principal powers of the Council of State are to suspend and annul administrative acts (individual acts and regulations) that are contrary to the legal rules in force.
+
+Protecting against arbitrary administrative action is not, however, the Council’s only role. It also acts as an advisory body on legislative and regulatory issues.
+
+The Council of State is also a court of cassation hearing appeals against the decisions of inferior administrative courts.
+
+The Council of State rules by means of judgments and orders on the applications made.
+
+The Council consists of 44 members appointed for life, these being a senior president, a president, 14 presidents of chambers and 28 State judges.
+
+The members sit in the General Assembly of the Council of State and in one of the chambers of the Administrative Litigation Section or the Legislation Section.
+
+Source: Internet site of the Council of State of Belgium.
+
+Legal databases in these fields
+
+Internet site of the Council of State.
+
+Internet site of the Constitutional Court.
+
+Is access to the database free of charge?
+
+Yes, access is free of charge.
+
+Related Links
+
+Federal Public Service Justice
+
+Last update:
+28/07/2022
+
+The national language version of this page is maintained by the respective Member State. The translations have been done by the European Commission service. Possible changes introduced in the original by the competent national authority may not be yet reflected in the translations. The European Commission accepts no responsibility or liability whatsoever with regard to any information or data contained or referred to in this document. Please refer to the legal notice to see copyright rules for the Member State responsible for this page.
