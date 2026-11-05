@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ask · Mimir</title>
+<meta name="description" content="Ask about commune paperwork and Belgian law. Every claim comes with the exact words of the document and page it rests on. Legal information, not legal advice.">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f7f4ec">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#141917">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='16' fill='%231e5245'/%3E%3Cpath d='M11 24V8M21 24V8M11 8l10 8M21 8l-10 8' fill='none' stroke='%23f7f4ec' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Literata:ital,opsz,wght@0,7..72,400..650;1,7..72,400..500&display=swap">
+<link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="masthead">
+  <div class="masthead-inner">
+    <a class="brand" href="#ask" aria-label="Mimir, go to Ask">
+      <!-- The mark: a well seen from above, with the M rune (Mannaz) standing in it. -->
+      <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+        <circle cx="16" cy="16" r="14.5"/>
+        <path d="M11 24V8M21 24V8M11 8l10 8M21 8l-10 8"/>
+      </svg>
+      <span class="wordmark">Mimir</span>
+    </a>
+    <nav class="tabs" aria-label="Views">
+      <a href="#ask" data-view-link="ask">Ask</a>
+      <a href="#documents" data-view-link="documents">Documents</a>
+      <a href="#graph" data-view-link="graph">Graph</a>
+    </nav>
+    <p class="holdings" id="holdings"></p>
+  </div>
+</header>
+
+<main id="main">
+  <p id="status" class="sr" role="status" aria-live="polite"></p>
+
+  <section id="ask" class="view ask-grid" data-view="ask" aria-labelledby="ask-title">
+    <div class="ask-main">
+      <header class="ask-head">
+        <h1 id="ask-title" tabindex="-1">What do you need to do at the commune?</h1>
+        <p class="lede">Ask in your own words about moving, registering, residence cards, the search year, student jobs, work permits or salaries. Every answer shows the exact words of the source it comes from.</p>
+      </header>
+
+      <form id="ask-form" class="question" autocomplete="off">
+        <div class="question-label">
+          <label for="q">Your question</label>
+          <span class="question-langs">Best in English for now</span>
+        </div>
+        <textarea id="q" rows="3" maxlength="2000" required aria-describedby="q-hint"></textarea>
+        <div class="question-foot">
+          <label class="mode"><span>Search by</span>
+            <select id="mode">
+              <option value="hybrid">everything (recommended)</option>
+              <option value="graph">graph and meaning</option>
+              <option value="vector">meaning only</option>
+              <option value="lexical">keywords only</option>
+            </select>
+          </label>
+          <span id="q-hint" class="enter-hint">Enter to ask, Shift + Enter for a new line</span>
+          <button type="submit" id="ask-btn" class="btn btn-primary">Ask</button>
+        </div>
+      </form>
+
+      <section id="start" class="examples" aria-labelledby="examples-title">
+        <h2 id="examples-title" class="label">Try one of these</h2>
+        <ul id="suggest">
+          <li><button type="button"><span class="topic">Moving house</span><span class="ex" lang="en">How do I report a change of address to my commune?</span></button></li>
+          <li><button type="button"><span class="topic">Arriving in Belgium</span><span class="ex" lang="en">How long do I have to register at the commune after I arrive?</span></button></li>
+          <li><button type="button"><span class="topic">Residence card</span><span class="ex" lang="en">How do I apply for a Belgian residence card?</span></button></li>
+          <li><button type="button"><span class="topic">Living together</span><span class="ex" lang="en">What is legal cohabitation and how do we declare it?</span></button></li>
+          <li><button type="button"><span class="topic">Search year</span><span class="ex" lang="en">What do I need to apply for the search year after my studies?</span></button></li>
+          <li><button type="button"><span class="topic">Student job</span><span class="ex" lang="en">How many hours can I work as a student at reduced contributions?</span></button></li>
+          <li><button type="button"><span class="topic">Money for students</span><span class="ex" lang="en">How much money must a non-EU student prove per month in 2026-2027?</span></button></li>
+          <li><button type="button"><span class="topic">Work permit salary</span><span class="ex" lang="en">What minimum salary does a highly skilled worker need for a single permit in Brussels?</span></button></li>
+        </ul>
+      </section>
+
+      <section id="result" class="result" hidden aria-labelledby="asked-title">
+        <header class="result-head">
+          <h2 id="asked-title" class="label">Answer</h2>
+          <p class="result-meta" id="meta"></p>
+          <p class="asked-to" id="asked" dir="auto" hidden></p>
+        </header>
+        <div id="warnings"></div>
+        <div id="answer"></div>
+        <div id="after-answer" hidden>
+          <section class="block" id="graph-block" aria-labelledby="graph-title">
+            <h3 id="graph-title" class="label">How the rules connect</h3>
+            <div id="facts"></div>
+            <div id="qgraph" class="graph-canvas compact" role="img" aria-label="Graph of the facts listed above" hidden></div>
+            <ul class="legend inline-legend" id="qlegend"></ul>
+            <button type="button" class="btn-text" id="graph-toggle" aria-expanded="false" hidden></button>
+          </section>
+          <section class="block" id="usage-block" aria-labelledby="usage-title">
+            <h3 id="usage-title" class="label">What this answer consumed</h3>
+            <div id="usage"></div>
+          </section>
+          <section class="block" id="sources-block" aria-labelledby="sources-title">
+            <h3 id="sources-title" class="label">Sources</h3>
+            <ol id="sources" class="source-index"></ol>
+          </section>
+          <details class="workflow">
+            <summary>How this answer was made</summary>
+            <ol id="trace"></ol>
+          </details>
+        </div>
+      </section>
+    </div>
+
+    <aside class="ask-side" aria-label="About this collection and the selected source">
+      <div id="scope" class="scope">
+        <h2 class="label">In the collection</h2>
+        <p>English pages on commune procedures, identity, family, immigration, the search year, student jobs and 2026 salary thresholds. The French statutes, the Constitution and EU directives are downloaded and not searched yet. No court cases.</p>
+        <p class="scope-count" id="scope-count"></p>
+        <h2 class="label">Each commune differs</h2>
+        <p>Required documents and fees vary by commune. Confirm with your commune's population or foreigners office before you go.</p>
+        <p class="colophon">Named for Mímir, keeper of the well of wisdom, whom Odin went to consult.</p>
+      </div>
+      <section id="reader" class="reader" aria-label="Selected source passage" tabindex="0" hidden></section>
+    </aside>
+  </section>
+
+  <section id="documents" class="view page" data-view="documents" aria-labelledby="documents-title" hidden>
+    <header class="page-head">
+      <h1 id="documents-title" tabindex="-1">Documents</h1>
+      <p class="lede">What Mimir has read. Pick a document to see the ones closest to it.</p>
+    </header>
+    <div class="toolbar">
+      <label class="filter"><span class="sr">Filter documents by name</span>
+        <input id="doc-filter" type="search" placeholder="Filter by name"></label>
+      <span class="muted" id="doc-count"></span>
+      <button type="button" class="btn-text manage-toggle" id="manage-toggle" aria-expanded="false" aria-controls="manage-bar">Manage</button>
+    </div>
+    <div class="manage-bar" id="manage-bar" hidden>
+      <p>Adding or removing documents needs the server's admin token.</p>
+      <button type="button" class="btn" id="upload-open">Upload documents</button>
+    </div>
+    <div class="docs">
+      <ul id="doclist" class="doclist" aria-busy="true"></ul>
+      <aside id="similar" class="similar" aria-live="polite"><p class="muted">Pick a document to compare it with the rest of the collection.</p></aside>
+    </div>
+  </section>
+
+  <section id="graph" class="view page" data-view="graph" aria-labelledby="graph-page-title" hidden>
+    <header class="page-head">
+      <h1 id="graph-page-title" tabindex="-1">Graph</h1>
+      <p class="lede">Bodies, procedures and concepts found in the documents, and how they relate. Each relation was kept only if its quote appears in the source text.</p>
+      <p class="muted graph-stats" id="stats"></p>
+    </header>
+    <div id="graph-state"></div>
+    <div class="graph-layout" id="graph-layout" hidden>
+      <div class="graph-stage">
+        <div id="biggraph" class="graph-canvas large" role="img" aria-label="The most connected entities of the knowledge graph. The list beside it holds the same entities."></div>
+        <div class="graph-tools" role="group" aria-label="Graph view">
+          <button type="button" class="btn-icon" id="zoom-in" aria-label="Zoom in">+</button>
+          <button type="button" class="btn-icon" id="zoom-out" aria-label="Zoom out">&minus;</button>
+          <button type="button" class="btn" id="zoom-fit">Fit</button>
+        </div>
+        <ul class="legend" id="legend"></ul>
+      </div>
+      <aside class="entity-panel">
+        <div id="entity-detail" aria-live="polite"></div>
+        <h2 class="label">Most connected</h2>
+        <ul id="entity-list" class="entity-list"></ul>
+      </aside>
+    </div>
+  </section>
+</main>
+
+<footer class="notice">
+  <p>Legal information with citations, not legal advice. It can be wrong or out of date: check the cited source.</p>
+</footer>
+
+<dialog id="passage-dialog" class="dialog sheet" aria-label="Source passage">
+  <div class="sheet-bar"><span class="label">Source passage</span><button type="button" class="btn" data-close>Close</button></div>
+  <div id="passage-body" class="reader-body" tabindex="0"></div>
+</dialog>
+
+<dialog id="upload-dialog" class="dialog" aria-labelledby="upload-title">
+  <form method="dialog" id="upload-form">
+    <h2 id="upload-title">Upload documents</h2>
+    <p class="small">Each file is read, split into passages, and its entities and relations are added to the graph. Allow about 15 seconds per passage, so a long document can take many minutes.</p>
+    <label class="dropzone" id="dropzone">
+      <span class="dz-title">Choose files or drop them here</span>
+      <span class="small">PDF (scanned pages are read with OCR), DOCX, TXT, MD, CSV, JSON or images, up to 20 MB each</span>
+      <input type="file" id="upload-files" multiple accept=".pdf,.docx,.txt,.md,.csv,.json,.png,.jpg,.jpeg,.tif,.tiff">
+    </label>
+    <ul class="selected-files" id="upload-list"></ul>
+    <label class="field"><span>Admin token</span><input type="password" id="admin-token" autocomplete="off" placeholder="MIMIR_ADMIN_TOKEN from the server's .env"></label>
+    <div class="dialog-actions">
+      <button type="button" class="btn" data-close>Close</button>
+      <button type="submit" class="btn btn-primary" id="upload-submit" value="upload">Upload and index</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="delete-dialog" class="dialog" aria-labelledby="delete-title">
+  <form method="dialog" id="delete-form">
+    <h2 id="delete-title">Remove this document?</h2>
+    <p class="small" id="delete-text"></p>
+    <label class="field"><span>Admin token</span><input type="password" id="admin-token-2" autocomplete="off" placeholder="MIMIR_ADMIN_TOKEN from the server's .env"></label>
+    <p class="state-text bad" id="delete-error"></p>
+    <div class="dialog-actions">
+      <button type="button" class="btn" data-close>Cancel</button>
+      <button type="submit" class="btn btn-danger" id="delete-submit" value="delete">Remove document</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/cytoscape/3.30.2/cytoscape.min.js"></script>
+<script src="/static/app.js"></script>
+</body>
+</html>
