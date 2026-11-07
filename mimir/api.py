@@ -14,6 +14,7 @@ from pydantic import BaseModel, Field
 from .config import ROOT, settings
 from .ingest import SUPPORTED, ingest_file
 from .store import get_store
+from . import agent
 from .workflow import ask, recommend_documents
 
 app = FastAPI(title="Mimir", version="1.0.0",
@@ -49,7 +50,7 @@ def _rate_limit(request: Request):
 
 class AskIn(BaseModel):
     question: str = Field(min_length=2, max_length=2000)
-    mode: str = Field("hybrid", pattern="^(graph|hybrid|vector|lexical)$")
+    mode: str = Field("hybrid", pattern="^(graph|hybrid|vector|lexical|agent)$")
 
 
 def _require_admin(token: str):
@@ -86,7 +87,8 @@ def delete_document(doc_id: str, x_admin_token: str = Header(default="")):
 @app.post("/api/ask")
 def ask_endpoint(body: AskIn, request: Request):
     _rate_limit(request)
-    return ask(body.question.strip(), body.mode)
+    q = body.question.strip()
+    return agent.ask(q) if body.mode == "agent" else ask(q, body.mode)
 
 
 @app.get("/api/recommend")

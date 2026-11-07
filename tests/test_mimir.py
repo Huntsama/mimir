@@ -420,3 +420,89 @@ def test_parse_json_repairs_the_missing_brace_after_a_quote():
 def test_parse_json_still_rejects_other_broken_json():
     with pytest.raises(ValueError):
         llm.parse_json('{"claims": [{"text": "A"')
+
+
+# ---------- agent mode -------------------------------------------------------------------------
+
+from mimir import agent  # noqa: E402
+
+
+def agent_chat(*decisions):
+    """The agent's decisions come from the list; every other call (answer, verify) uses fake_chat."""
+    seen = []
+
+    def chat(messages, **kw):
+        if "You research one question" in messages[0]["content"]:
+            seen.append(messages[-1]["content"])
+            d = decisions[min(len(seen), len(decisions)) - 1]
+            return d if isinstance(d, str) else json.dumps(d)
+        return fake_chat(messages, **kw)
+    return chat, seen
+
+
+def agent_steps(r):
+    return [(t["tool"], t.get("error")) for t in r["trace"] if t["step"] == "agent"]
+
+
+def test_agent_chooses_tools_and_answers_from_what_it_found(mem, monkeypatch):
+    chat, seen = agent_chat({"tool": "search_keywords", "input": "Python"}, {"tool": "answer", "input": ""})
+    monkeypatch.setattr(llm, "chat", chat)
+    r = agent.ask("Who writes Python?")
+    assert agent_steps(r) == [("search_keywords", None), ("answer", None)]
+    assert "Alice writes Python" in seen[1]  # the model read the search result before deciding to stop
+    assert not r["abstained"] and r["sources"][0]["via"] == "keywords"
+    assert [t["step"] for t in r["trace"]][-2:] == ["generate", "verify"]
+
+
+def test_agent_graph_search_adds_facts(mem, monkeypatch):
+    chat, _ = agent_chat({"tool": "search_graph", "input": "Python"}, {"tool": "answer"})
+    monkeypatch.setattr(llm, "chat", chat)
+    r = agent.ask("Who writes Python?")
+    assert r["facts"] and r["facts"][0]["type"] == "HAS_SKILL"
+
+
+def test_agent_repeated_search_is_refused(mem, monkeypatch):
+    same = {"tool": "search_meaning", "input": "Python"}
+    chat, seen = agent_chat(same, same, {"tool": "answer"})
+    monkeypatch.setattr(llm, "chat", chat)
+    r = agent.ask("Who writes Python?")
+    assert agent_steps(r) == [("search_meaning", None), ("search_meaning", "repeated"), ("answer", None)]
+    assert "already run" in seen[2]
+
+
+def test_agent_that_stops_without_searching_gets_one_search(mem, monkeypatch):
+    chat, _ = agent_chat({"tool": "answer"})
+    monkeypatch.setattr(llm, "chat", chat)
+    r = agent.ask("Who writes Python?")
+    assert agent_steps(r)[-1] == ("search_meaning", None) and r["sources"]
+
+
+def test_agent_stops_after_two_unusable_replies(mem, monkeypatch):
+    chat, seen = agent_chat("not json", {"tool": "delete_everything"})
+    monkeypatch.setattr(llm, "chat", chat)
+    r = agent.ask("Who writes Python?")
+    assert len(seen) == 3  # chat_json retries unparseable output once, then the second decision
+    assert [e for _, e in agent_steps(r)][:2] == ["not a tool", "not a tool"]
+
+
+def test_agent_steps_are_capped(mem, monkeypatch):
+    chat, seen = agent_chat(*({"tool": "search_meaning", "input": f"query {i}"} for i in range(9)))
+    monkeypatch.setattr(llm, "chat", chat)
+    agent.ask("Who writes Python?")
+    assert len(seen) == agent.MAX_STEPS
+
+
+def test_agent_refuses_another_country_without_searching(mem, monkeypatch):
+    chat, seen = agent_chat({"tool": "search_meaning", "input": "x"})
+    monkeypatch.setattr(llm, "chat", chat)
+    r = agent.ask("What is the minimum salary for a Blue Card in Germany?")
+    assert r["abstained"] and not seen and r["answer"] == workflow.NO_ABROAD
+
+
+def test_api_accepts_agent_mode(mem, monkeypatch):
+    from fastapi.testclient import TestClient
+    from mimir.api import app
+    chat, _ = agent_chat({"tool": "search_keywords", "input": "Python"}, {"tool": "answer"})
+    monkeypatch.setattr(llm, "chat", chat)
+    r = TestClient(app).post("/api/ask", json={"question": "Who writes Python?", "mode": "agent"})
+    assert r.status_code == 200 and r.json()["mode"] == "agent"

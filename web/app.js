@@ -2,7 +2,7 @@ const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
-const MODES = { hybrid: "Everything", graph: "Graph and meaning", vector: "Meaning only", lexical: "Keywords only" };
+const MODES = { hybrid: "Everything", graph: "Graph and meaning", vector: "Meaning only", lexical: "Keywords only", agent: "Agent" };
 const VIEWS = { ask: "Ask", documents: "Documents", graph: "Graph" };
 const plural = (n, one, many = `${one}s`) => `${Number(n).toLocaleString()} ${n === 1 ? one : many}`;
 const announce = (text) => { $("#status").textContent = text; };
@@ -324,13 +324,14 @@ function renderUsage(r, q) {
     <h4 class="usage-sub">Tokens, your recent questions</h4>${bars(histRows, Math.max(...recent.map((h) => h.tokens), 0), "Last is this one. Kept in this browser only.")}`;
 }
 
-const STEP_NAMES = { analyze: "Read the question", retrieve: "Searched the passages and the graph", grade: "Checked whether the evidence is enough", generate: "Wrote claims and checked each quote", verify: "Checked each claim against its sources" };
+const STEP_NAMES = { analyze: "Read the question", retrieve: "Searched the passages and the graph", grade: "Checked whether the evidence is enough", generate: "Wrote claims and checked each quote", verify: "Checked each claim against its sources", agent: "Agent step" };
 function stepDetail(t) {
   switch (t.step) {
     case "analyze": return t.keywords?.length ? `Key terms: ${t.keywords.join(", ")}` : "";
     case "retrieve": return [t.chunks !== undefined && plural(t.chunks, "passage"), t.facts !== undefined && plural(t.facts, "graph fact")].filter(Boolean).join(", ");
     case "grade": return t.sufficient ? "Enough evidence" : `Not enough. Searched again with: ${t.query}`;
     case "generate": return t.abstained ? "No evidence to answer from" : `${plural(t.claims, "claim")} kept, ${t.rejected} removed`;
+    case "agent": return `${t.n ? `${t.n}. ` : ""}${t.tool}${t.input ? ` "${t.input}"` : ""}${t.error ? ` (${t.error})` : t.tool === "answer" ? "" : `: ${plural(t.new, "new passage")}`}${t.thought ? `. ${t.thought}` : ""}`;
     case "verify": return `${plural(t.kept, "claim")} kept, ${t.unsupported} unsupported, ${t.off_topic} off topic`;
     default: return "";
   }
@@ -341,7 +342,7 @@ const renderTrace = (trace) => trace.map((t) => {
 }).join("");
 
 // /api/ask answers all at once, so these show the route taken, not live progress.
-const LOADING_STEPS = (mode) => ["Read the question", mode === "lexical" ? "Search by keywords" : "Search the passages and the graph",
+const LOADING_STEPS = (mode) => mode === "agent" ? ["Choose where to look, search, read, repeat (up to 5 steps)", "Write claims and check each quote", "Check each claim against its sources"] : ["Read the question", mode === "lexical" ? "Search by keywords" : "Search the passages and the graph",
   ...(mode === "graph" || mode === "hybrid" ? ["Check the evidence is enough"] : []), "Write claims and check each quote", "Check each claim against its sources"];
 
 // ---------- asking
@@ -379,7 +380,7 @@ async function askQuestion(q) {
   try {
     const r = current = await api("/api/ask", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question: q, mode }) });
     const noAnswer = r.abstained || !r.claims.length;
-    const retried = r.explanation.corrective_retries ? "question rewritten once" : "";
+    const retried = r.explanation.agent_steps ? plural(r.explanation.agent_steps, "agent step") : r.explanation.corrective_retries ? "question rewritten once" : "";
     $("#meta").textContent = [!noAnswer && plural(r.claims.length, "claim"), MODES[r.mode] || r.mode, retried, r.latency_s !== undefined && `${r.latency_s} s`].filter(Boolean).join(" · ");
     $("#warnings").innerHTML = r.warnings.map((w) => `<div class="state warning"><p class="state-title">Check this answer</p><p dir="auto">${esc(w)}</p></div>`).join("");
     $("#answer").innerHTML = noAnswer ? renderAbstain(r) : renderClaims(r);
