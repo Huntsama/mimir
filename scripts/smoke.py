@@ -1,6 +1,6 @@
 """Live check against the real models and the real index: does Mimir answer what the corpus says, and stay silent otherwise?
 
-  python scripts/smoke.py [mode]     # default mode: hybrid. Exit code 1 if any question fails. Uses the API quota.
+  python scripts/smoke.py [mode]     # default mode: hybrid; "agent" runs the agent mode. Exit code 1 if any question fails. Uses the API quota.
 
 Answers below were looked up in corpus/ by hand. This is a smoke test, not an evaluation: it is too small for accuracy numbers.
 Full results go to data/smoke-results.json.
@@ -13,7 +13,12 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from mimir.config import ROOT  # noqa: E402
-from mimir.workflow import ask  # noqa: E402
+from mimir import agent  # noqa: E402
+from mimir.workflow import ask as fixed_ask  # noqa: E402
+
+
+def ask(q, mode):
+    return agent.ask(q) if mode == "agent" else fixed_ask(q, mode)
 
 ANSWERABLE = [  # question, regex the answer must match, where the fact is
     ("How many hours can a student work per year at reduced social contributions?", r"650", "be-student-job-official"),
@@ -49,7 +54,8 @@ def main():
         failed += not ok
         print(f"{'ok  ' if ok else 'FAIL'} {r['latency_s']:6.1f}s {r['usage']['calls']:2d} calls  {q}\n       -> {r['answer'][:220]!r}", flush=True)
         results.append({"ok": ok, "expected": pattern or "(no answer)", "source": source, **r})
-    (ROOT / "data" / "smoke-results.json").write_text(json.dumps(results, indent=1))
+    name = "smoke-results.json" if mode == "hybrid" else f"smoke-results-{mode}.json"  # the explainer reads the hybrid file
+    (ROOT / "data" / name).write_text(json.dumps(results, indent=1))
     print(f"\n{len(results) - failed}/{len(results)} passed ({mode})")
     sys.exit(1 if failed else 0)
 
