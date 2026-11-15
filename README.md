@@ -6,11 +6,11 @@ A wrong answer about a residence permit can cost someone a deadline, so the desi
 
 ![An answer in Mimir: each claim with its quote, and the source passage open with the quote highlighted](docs/answer.png)
 
-**Status: working end to end, not evaluated.** It runs locally over 12 English documents (368 passages, 1,550 entities, 1,403 relations). No accuracy numbers exist yet. See [Testing](#testing) and [Limits](#limits).
+**Status: working end to end, first evaluation done.** It runs locally over 12 English documents (368 passages, 1,550 entities, 1,403 relations). Details on every step, design decision and setting are in [docs/DETAILS.md](docs/DETAILS.md).
 
 ## How it works
 
-Documents are prepared once. Questions then run through a small [LangGraph](https://github.com/langchain-ai/langgraph) state machine:
+Documents are prepared once: passages, vectors, and a knowledge graph whose every relation carries a quote found word for word in its passage. Questions then run through a small [LangGraph](https://github.com/langchain-ai/langgraph) state machine:
 
 ```mermaid
 flowchart LR
@@ -24,25 +24,32 @@ flowchart LR
     A -- about another country --> Ans
 ```
 
-| Step | What it does | Model call |
-|---|---|---|
-| `analyze` | Pulls out key terms. Code refuses questions about another country's rules. | Chat |
-| `retrieve` | Runs three searches and merges them with Reciprocal Rank Fusion: vector similarity, knowledge graph, BM25 keywords. | Embedding |
-| `grade` | Asks if the evidence looks sufficient. If not, it rewrites the query and searches once more, keeping both sets of evidence. | Chat |
-| `generate` | Writes up to 8 claims, each with an exact quote. Code drops any claim whose quote isn't in a retrieved passage. | Chat |
-| `verify` | A separate model pass drops claims the evidence doesn't state, or that don't answer the question. If its reply is unclear, the claim is withheld. | Chat |
+`retrieve` merges vector, knowledge-graph and keyword search. `generate` writes claims with exact quotes, and code drops any claim whose quote isn't in a retrieved passage. `verify` is a second model pass that drops claims the evidence doesn't state or that don't answer the question.
 
-Indexing (`scripts/ingest.py`) reads PDF, DOCX or text, with OCR for scans, and splits it into overlapping passages. A model then extracts entities and relations. A relation is kept only if it comes with a quote found word for word in its passage.
+## How well it works
 
-## Design decisions
+Measured on 64 held-out questions (48 answerable, 16 that must be refused) in `eval/questions.jsonl`. They were drafted from the same 12 documents, and the scores come from one run, so treat them as a first reading, not a benchmark. Full tables: [docs/EVAL.md](docs/EVAL.md).
 
-These came from failures seen while testing it, not from a plan:
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/readme-retrieval-dark.png">
+  <img alt="Gold passage in the top 6: meaning only 94%, everything 92%, graph plus meaning 90%, keywords only 71%; the three vector modes tie at 69% top 1 and 88% top 3" src="docs/img/readme-retrieval-light.png">
+</picture>
 
-- **Two checks, because a real quote can prove nothing.** With only the quote check, Mimir answered "Tokyo is the capital of Japan" with quotes copied from Belgian passages. The quotes existed, so they passed. `verify` was added to catch this.
-- **Code where a rule can be written down.** Belgian salary figures were being presented as Germany's. Stricter prompts did not fix it: 4 of 5 questions about other countries still got through, and the model could not reliably name the country when asked. A short country list in code now handles the listed cases and costs no model call.
-- **Rank fusion, not weighted scores.** Cosine and BM25 scores aren't on the same scale. Reciprocal Rank Fusion uses only ranks, so it needs no tuning data.
-- **Saved progress during indexing.** Extraction is slow and rate limited, so finished passages go to a cache and a stopped run carries on where it left off. Calls run one at a time, because on the free tier parallel calls were slower and ran out of retries.
-- **Refusing a mismatched index.** The app won't search vectors made by a different embedding model. Two models can produce the same vector size, so the search would run and silently return nonsense.
+Plain vector search finds the gold passage in the top 6 for 94% of questions; adding the knowledge graph and keywords gives 92%. That gap is one question, so the graph adds nothing measurable to retrieval here. Keywords alone reach 71%.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/readme-outcomes-dark.png">
+  <img alt="Answerable questions: 38 correct, 5 refused although the answer was there, 5 wrong. Must-refuse questions: 12 refused, 4 answered" src="docs/img/readme-outcomes-light.png">
+</picture>
+
+79% of answerable questions get a correct answer, and 10% get a wrong one; of the 16 questions it should refuse, it answers 4. Every one of those 9 bad answers came with quotes that passed the quote check: each quote is real, but about a neighbouring rule (the long-term-residence period given for citizenship, the standard salary threshold given to someone under 30). A question took 11.3 seconds at the median and about 6,200 tokens on average.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/readme-kinds-dark.png">
+  <img alt="Outcomes per question kind: eligibility 6 correct, 2 refused, 3 wrong; not in the documents 3 refused, 3 answered; numbers 15 of 16 correct" src="docs/img/readme-kinds-light.png">
+</picture>
+
+The errors cluster: eligibility questions ("can I, as a ...") give 3 of the 5 wrong answers, and half the questions whose answer is not in the documents get answered anyway. Next is a `verify` step, run by a second model, that checks each claim concerns the same procedure and person as the question.
 
 ## Run it
 
@@ -55,70 +62,18 @@ cp .env.example .env                       # set NVIDIA_API_KEY
 python scripts/check_personal_data.py      # review any hits before sending text to a hosted model
 python scripts/ingest.py corpus            # about 90 minutes on the free tier; safe to stop and rerun
 uvicorn mimir.api:app --port 8080          # open http://localhost:8080
-```
-
-The index in `data/` isn't in the repository, so a fresh clone needs the indexing step. Rerunning it skips unchanged files and replaces edited ones.
-
-Other commands:
-
-```bash
 python -m pytest -q                        # offline tests, models are faked
-python scripts/smoke.py                    # live check against the real models; uses API quota
-python scripts/ingest.py --reembed         # after changing MIMIR_EMBED_MODEL; keeps the extracted graph
-python scripts/fetch_corpus.py /tmp/x      # re-download the source documents
 ```
 
-Don't index and ask questions at the same time, because they share the API rate limit.
+The index in `data/` isn't in the repository. More commands (smoke test, evaluation, re-embedding) and all settings: [docs/DETAILS.md](docs/DETAILS.md#run-it).
 
-### Settings
-
-Environment variables, read from `.env`. The full list is in `mimir/config.py`.
-
-| Variable | Default | Purpose |
-|---|---|---|
-| `NVIDIA_API_KEY` | | Required for indexing and questions |
-| `MIMIR_ADMIN_TOKEN` | | Required to upload or remove documents in the app; without it, both are refused |
-| `MIMIR_CHAT_MODEL` | `nvidia/nemotron-3.5-lightning-30b-a3b` | Extraction and answers |
-| `MIMIR_EMBED_MODEL` | `nvidia/nemotron-3-embed-1b` | Vectors |
-| `MIMIR_BACKEND` | `memory` | `memory` or `neo4j` |
-| `MIMIR_TOP_K` | `6` | Passages per search |
-
-For the personal-data check, copy `scripts/blocklist.example.txt` to `scripts/blocklist.txt` (git-ignored) and list the names that must never reach a hosted model.
-
-## Project layout
-
-| Path | Contents |
-|---|---|
-| `mimir/workflow.py` | The answer workflow, its prompts and both claim checks. Start here. |
-| `mimir/ingest.py` | Loading, chunking, fact extraction, the quote check |
-| `mimir/store.py` | Graph, vectors and BM25, with memory and Neo4j backends |
-| `mimir/llm.py` | The NVIDIA client: pacing, retries, JSON parsing, batching |
-| `mimir/api.py` | FastAPI endpoints |
-| `web/` | The app: Ask, Documents and Graph views |
-| `scripts/` | Indexing, the live check, the personal-data check, corpus download |
-| `corpus/` | Indexed documents; `corpus/SOURCES.md` lists where each came from |
-| `corpus-later/` | Downloaded but not indexed: French statutes, the Constitution, EU directives |
-
-## Testing
-
-- **Offline tests** (`pytest`) fake the models and cover the checks, chunking, retrieval, storage and API.
-- **Live smoke test** (`scripts/smoke.py`) asks 16 real questions: 11 with answers looked up by hand in the corpus, and 5 it must refuse.
-
-The smoke test passes, but **it isn't an accuracy measure**. Bugs were fixed against those same questions until they passed, so it only shows that the system runs end to end and catches regressions. A real evaluation needs a larger labelled set kept apart from debugging. The four search modes in the app (everything, graph and meaning, meaning only, keywords only) exist so that set can measure what the graph adds.
+**From an agent:** `python -m mimir.mcp_server` serves the same pipeline as an [MCP](https://modelcontextprotocol.io) server with three tools (`ask_belgian_rules`, `search_passages`, `list_documents`); a refusal comes back as `abstained: true`, not an error. Setup in [docs/DETAILS.md](docs/DETAILS.md#use-it-from-an-agent-mcp).
 
 ## Limits
 
-- **Not evaluated.** Nobody has measured answer quality, or whether the knowledge graph improves on plain vector search.
-- **Coverage.** Most Belgian statutes have no English text, so the index is mainly official explanatory pages. Salary thresholds and the minimum wage come from secondary sources, marked in `corpus/SOURCES.md`.
-- **The checks can miss.** `verify` uses the same model that wrote the claim, so their errors may correlate. Answers vary between runs and can include true claims that weren't asked for.
-- **The country check is a fixed list.** It can refuse a question that only mentions a listed country ("My wife lives in Morocco, how can she join me?"). Countries not on the list rely on `verify`.
-- **Speed.** The free API tier throttles even one call at a time, so a question takes from about 15 seconds to over 2 minutes.
-- **Neo4j and Docker are untested.** `Neo4jStore` and `docker-compose.yml` exist, but neither has been run. The default in-memory backend is the one that has been tested.
-- **Rules change.** Required documents and fees vary by commune, and sources can go out of date. Check the cited source and your commune.
-- **Sharing.** Reuse terms of the websites and firm summaries haven't been checked, so check them before publishing the corpus or an index built from it. The index also contains names from public contact pages.
+- **Small, self-written evaluation**: 64 questions drafted from the corpus, one run, "correct" is a pattern match on the key fact.
+- **Coverage**: mostly official English explanatory pages; most Belgian statutes have no English text.
+- **The checks can miss**: `verify` uses the same model that wrote the claim, and a real quote about the wrong rule passes both checks.
+- **Rules change**: required documents and fees vary by commune. Check the cited source and your commune.
 
-## Next
-
-1. Evaluate with a labelled question set across the four search modes.
-2. Index the waiting English documents, then the French statutes.
-3. Use a different model for `verify`, so the two checks fail independently.
+The full list (country check, speed, Neo4j, sharing terms) is in [docs/DETAILS.md](docs/DETAILS.md#limits).
