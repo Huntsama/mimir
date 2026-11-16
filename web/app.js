@@ -109,8 +109,6 @@ const graphStyle = (labelScale = 1) => {
 
 // Force layout for the large graphs. Starting from random positions keeps cose from collapsing into knots.
 const forceLayout = (spread) => ({ name: "cose", animate: false, randomize: true, padding: 28, nodeDimensionsIncludeLabels: true, nodeRepulsion: (n) => 9000 * spread * (1 + (n.data("size") || 12) / 14), idealEdgeLength: () => 48 * spread, edgeElasticity: () => 80, componentSpacing: 40 * spread, gravity: 1.4, nodeOverlap: 20, numIter: 2000 });
-// The cited facts are few and read top to bottom, in the direction of each relation.
-const factLayout = { name: "breadthfirst", directed: true, animate: false, padding: 34, spacingFactor: 1.05 };
 
 function drawGraph(el, nodes, edges, { seeds = new Set(), path = new Set(), spread = 1, labelTop = Infinity, layout = forceLayout(spread), edgeLabels = true, labelScale = 1, sizes = null, maxZoom = 2.2 } = {}) {
   if (!window.cytoscape) { el.innerHTML = '<p class="muted graph-missing">The graph library did not load, so the drawing is missing. The facts as text are not affected.</p>'; return null; }
@@ -277,11 +275,41 @@ function citedGraphParts(r) {
   return { nodes, edges, path: new Set(edges.map(edgeKey)) };
 }
 
-// Cited facts that share no entity draw as loose pairs, which say little: show them inside the graph around the question.
-function citedAreLoose(r) {
-  const deg = {};
-  for (const e of citedGraphParts(r).edges) { deg[e.source] = (deg[e.source] || 0) + 1; deg[e.target] = (deg[e.target] || 0) + 1; }
-  return !Object.values(deg).some((d) => d >= 2);
+// A few cited facts read top to bottom, in the direction of each relation.
+const factLayout = { name: "breadthfirst", directed: true, animate: false, padding: 30, spacingFactor: 1.15, nodeDimensionsIncludeLabels: true };
+// Drawing pays off only when the facts hang together: an entity shared by two facts, or a short link between them.
+const isConnected = (edges) => { const deg = {}; for (const e of edges) { deg[e.source] = (deg[e.source] || 0) + 1; deg[e.target] = (deg[e.target] || 0) + 1; } return Object.values(deg).some((d) => d >= 2); };
+
+// What the answer used, and how it hangs together: the cited facts, plus only the entities on the shortest
+// links (at most 3 steps) between them, or between them and the question's own entities.
+function focusedParts(r) {
+  const parts = citedGraphParts(r);
+  if (!parts.nodes.length) return parts;
+  const all = r.graph?.nodes || [], gEdges = r.graph?.edges || [];
+  const byKey = Object.fromEntries(all.map((n) => [n.key, n]));
+  const adj = {};
+  for (const e of [...gEdges, ...parts.edges]) { (adj[e.source] ||= new Set()).add(e.target); (adj[e.target] ||= new Set()).add(e.source); }
+  const cited = new Set(parts.nodes.map((n) => n.key)), seeds = new Set(all.filter((n) => n.hops === 0).map((n) => n.key));
+  const keep = new Set(cited);
+  for (const start of cited) {
+    // Breadth first from one cited entity until another cited entity or a question entity is reached.
+    const prev = new Map([[start, null]]); let frontier = [start], hit = null;
+    for (let d = 0; d < 3 && frontier.length && !hit; d++) {
+      const next = [];
+      for (const k of frontier) for (const nb of adj[k] || []) {
+        if (prev.has(nb)) continue;
+        prev.set(nb, k);
+        if ((cited.has(nb) || seeds.has(nb)) && nb !== start) { hit = nb; break; }
+        next.push(nb);
+      }
+      frontier = next;
+    }
+    for (let k = hit; k; k = prev.get(k)) keep.add(k);
+  }
+  const nodes = [...keep].map((k) => parts.nodes.find((n) => n.key === k) || byKey[k]).filter(Boolean);
+  const seen = new Set(parts.edges.map(edgeKey));
+  const links = gEdges.filter((e) => keep.has(e.source) && keep.has(e.target) && !seen.has(edgeKey(e)) && seen.add(edgeKey(e)));
+  return { nodes, edges: [...parts.edges, ...links], path: parts.path, seeds: new Set([...keep].filter((k) => seeds.has(k))), linkers: [...keep].filter((k) => !cited.has(k)).length };
 }
 const degreeSizes = (nodes, edges, min, span) => {
   const deg = {}; for (const e of edges) { deg[e.source] = (deg[e.source] || 0) + 1; deg[e.target] = (deg[e.target] || 0) + 1; }
@@ -291,7 +319,7 @@ const degreeSizes = (nodes, edges, min, span) => {
 };
 
 function drawQuestionGraph(r) {
-  const el = $("#qgraph"), parts = citedGraphParts(r), all = r.graph?.nodes || [];
+  const el = $("#qgraph"), parts = citedGraphParts(r), focus = focusedParts(r), all = r.graph?.nodes || [];
   dropGraph(questionGraph); questionGraph = null;
   const showAll = showingAll && all.length;
   const toggle = $("#graph-toggle");
@@ -299,27 +327,31 @@ function drawQuestionGraph(r) {
   toggle.setAttribute("aria-expanded", showAll ? "true" : "false");
   toggle.textContent = showAll ? (parts.nodes.length ? "Show only the cited facts" : "Hide the surrounding graph") : `Show the surrounding graph (${plural(all.length, "entity", "entities")})`;
   el.classList.toggle("compact-all", Boolean(showAll));
-  $("#qlegend").innerHTML = legendHtml(showAll ? all : parts.nodes);
-  if (!showAll && !parts.nodes.length) { el.hidden = true; return; }
+  const seedKey = '<li><i class="seed-key"></i>In your question</li>';
+  $("#qlegend").innerHTML = showAll || isConnected(focus.edges) ? seedKey + legendHtml(showAll ? all : focus.nodes) : "";
+  const drawable = parts.nodes.length && isConnected(focus.edges);
+  $("#qnote").textContent = !showAll && parts.nodes.length && !drawable ? "These facts share no entity and no short link joins them, so the list above says all there is." : "";
+  if (!showAll && !drawable) { el.hidden = true; return; }
   el.hidden = false;
   el.innerHTML = "";
   el.setAttribute("aria-label", showAll ? "Graph of the entities around the question, with the cited facts highlighted" : "Graph of the facts listed above");
   const seeds = new Set(all.filter((n) => n.hops === 0).map((n) => n.key));
   questionGraph = showAll ? drawGraph(el, all, r.graph.edges || [], { seeds, path: parts.path, labelTop: 0, labelScale: 2.1, sizes: degreeSizes(all, r.graph.edges || [], 8, 14), maxZoom: 1 })
-    : drawGraph(el, parts.nodes, parts.edges, { path: parts.path, layout: factLayout, edgeLabels: false });  // the list above names each relation
+    : drawGraph(el, focus.nodes, focus.edges, { seeds: focus.seeds, path: parts.path, layout: factLayout, edgeLabels: true, labelScale: 1.4, maxZoom: 1.3 });
   if (questionGraph && showAll) {
     // Name only what the answer used: the cited relations, their ends and the question's own entities.
     const used = new Set(parts.nodes.map((n) => n.key));
     questionGraph.nodes().forEach((n) => { if (used.has(n.id()) || n.data("seed")) n.addClass("lit"); else n.addClass("context"); });
     questionGraph.edges().forEach((e) => { if (!e.data("hot")) e.addClass("context"); });
   }
+  if (questionGraph && !showAll) questionGraph.edges().forEach((e) => { if (!e.data("hot")) e.addClass("context"); });
 }
 
 function renderFacts(r) {
   const cited = [...new Set(r.claims.flatMap((c) => c.cites).filter((m) => m[0] === "F"))].sort((a, b) => a.slice(1) - b.slice(1));
   const usesGraph = (r.graph?.nodes || []).length > 0;
   $("#graph-block").hidden = !r.claims.length || (!cited.length && !usesGraph);  // no answer, so no facts behind it
-  if (!cited.length) return usesGraph ? '<p class="muted">The answer quotes passages only. This is the part of the graph around your question.</p>' : '<p class="muted">This answer cites passages only, no graph facts.</p>';
+  if (!cited.length) return usesGraph ? '<p class="muted">This answer quotes passages only and needed no graph facts. You can still explore the graph around your question.</p>' : '<p class="muted">This answer cites passages only, no graph facts.</p>';
   return `<ul class="fact-list">${cited.map((m) => { const f = factOf(m); return f ? `<li><span class="fact-line">${factLine(f)}</span>${chip(m)}</li>` : ""; }).join("")}</ul>`;
 }
 
@@ -448,7 +480,7 @@ async function askQuestion(q) {
     $("#sources").innerHTML = renderSourceIndex(r);
     $("#sources-block").hidden = !r.sources.length;
     $("#facts").innerHTML = renderFacts(r);
-    showingAll = citedAreLoose(r);  // nothing cited, or only loose pairs: show them in the graph around the question
+    showingAll = false;
     $("#usage").innerHTML = renderUsage(r, q);
     $("#trace").innerHTML = renderTrace(r.trace);
     const route = routeSteps(r);

@@ -191,7 +191,7 @@ main { flex: 1; width: 100%; max-width: 78rem; margin: 0 auto; padding: 2.5rem v
 .fact-rel::before { content: "\2014\00a0"; } .fact-rel::after { content: "\00a0\2192"; }
 
 .graph-canvas { background: var(--surface); border: 1px solid var(--rule); border-radius: 3px; }
-.graph-canvas.compact { height: 16rem; margin-top: .85rem; }
+.graph-canvas.compact { height: 20rem; margin-top: .85rem; }
 .graph-canvas.compact.compact-all { height: 26rem; }
 .graph-canvas.large { height: min(62dvh, 38rem); min-height: 22rem; }
 .graph-missing { padding: 1rem; }
@@ -405,3 +405,6 @@ main { flex: 1; width: 100%; max-width: 78rem; margin: 0 auto; padding: 2.5rem v
 .inline-legend { position: static; display: flex; flex-wrap: wrap; gap: .25rem 1rem; margin: .6rem 0 0; padding: 0; list-style: none; font-size: .8rem; color: var(--ink-3); }
 .inline-legend li { display: inline-flex; align-items: center; gap: .35rem; }
 .inline-legend i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+#qnote { margin-top: .75rem; }
+#qnote:empty { display: none; }
+.inline-legend i.seed-key { background: var(--surface); box-shadow: inset 0 0 0 2px var(--accent); }
