@@ -284,6 +284,15 @@ main { flex: 1; width: 100%; max-width: 78rem; margin: 0 auto; padding: 2.5rem v
 .legend { display: flex; gap: .3rem 1rem; flex-wrap: wrap; margin-top: .7rem; font-size: .82rem; color: var(--ink-2); }
 .legend li { display: inline-flex; align-items: center; gap: .4rem; }
 .legend i { width: .65rem; height: .65rem; border-radius: 50%; display: inline-block; }
+.legend-filter { display: inline-flex; align-items: center; gap: .4rem; min-height: 2.25rem; padding: 0 .6rem; border-radius: 999px; border: 1px solid var(--rule); color: var(--ink-2); transition: background-color .15s, color .15s, border-color .15s; }
+.legend-filter:hover { border-color: var(--rule-strong); }
+.legend-filter[aria-pressed="false"] { color: var(--ink-3); text-decoration: line-through; text-decoration-color: var(--rule-strong); }
+.legend-filter[aria-pressed="false"] i { background: transparent !important; box-shadow: inset 0 0 0 1.5px var(--rule-strong); }
+.entity-find { display: grid; gap: .35rem; margin-bottom: 1.25rem; }
+.entity-find input { width: 100%; min-height: 2.5rem; padding: 0 .75rem; background: var(--sunk); border: 1px solid var(--rule); border-radius: 3px; }
+.entity-find input:focus { outline: 2px solid var(--accent); outline-offset: 0; border-color: transparent; }
+.entity-list .dot { width: .5rem; height: .5rem; border-radius: 50%; display: inline-block; margin-right: .55rem; vertical-align: .1em; }
+.entity-none { padding: .6rem .25rem; }
 .entity-panel { font-size: .92rem; min-width: 0; }
 #entity-detail { min-height: 3rem; margin-bottom: 1.5rem; }
 #entity-detail h2 { font: 500 1.2rem/1.3 var(--serif); margin: .25rem 0 .4rem; }

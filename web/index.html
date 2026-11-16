@@ -162,11 +162,13 @@
           <button type="button" class="btn-icon" id="zoom-out" aria-label="Zoom out">&minus;</button>
           <button type="button" class="btn" id="zoom-fit">Fit</button>
         </div>
-        <ul class="legend" id="legend"></ul>
+        <ul class="legend" id="legend" aria-label="Show or hide entity types"></ul>
       </div>
       <aside class="entity-panel">
+        <label class="entity-find"><span class="label">Find an entity</span>
+          <input type="search" id="entity-find" placeholder="e.g. residence permit" autocomplete="off"></label>
         <div id="entity-detail" aria-live="polite"></div>
-        <h2 class="label">Most connected</h2>
+        <h2 class="label" id="entity-list-title">Most connected</h2>
         <ul id="entity-list" class="entity-list"></ul>
       </aside>
     </div>

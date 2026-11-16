@@ -77,12 +77,16 @@ statsReady.then((s) => {
 // ---------- graph drawing
 // Colour only what people look for; every other type is the neutral "Other".
 const TYPE_COLORS = { Procedure: "--n-1", Authority: "--n-2", Law: "--n-3", Document: "--n-4", Right: "--n-6" };
-const legendHtml = (nodes) => {
+const legendHtml = (nodes, filters = false) => {
   const types = new Set(nodes.map((n) => n.type));
   const named = Object.keys(TYPE_COLORS).filter((t) => types.has(t));
   const other = [...types].some((t) => !TYPE_COLORS[t]);
-  return [...named.map((t) => `<li><i style="background:var(${TYPE_COLORS[t]})"></i>${esc(t)}</li>`), other ? '<li><i style="background:var(--n-5)"></i>Other</li>' : ""].join("");
+  const item = (t, v) => filters
+    ? `<li><button type="button" class="legend-filter" data-type="${esc(t)}" aria-pressed="true"><i style="background:var(${v})"></i>${esc(t)}</button></li>`
+    : `<li><i style="background:var(${v})"></i>${esc(t)}</li>`;
+  return [...named.map((t) => item(t, TYPE_COLORS[t])), other ? item("Other", "--n-5") : ""].join("");
 };
+const typeGroup = (t) => (TYPE_COLORS[t] ? t : "Other");
 const color = (t) => css(TYPE_COLORS[t] || "--n-5");
 const liveGraphs = new Set();
 
@@ -90,21 +94,24 @@ const liveGraphs = new Set();
 const graphStyle = (labelScale = 1) => {
   const halo = css("--surface");
   return [
-    { selector: "node", style: { "background-color": (n) => color(n.data("type")), label: "data(label)", "font-family": "IBM Plex Sans, Arial, sans-serif", "font-size": 10 * labelScale, color: css("--ink-2"), "text-valign": "bottom", "text-margin-y": 4, width: 12, height: 12, "text-wrap": "wrap", "text-max-width": 120 * labelScale, "text-outline-color": halo, "text-outline-width": 2 } },
+    { selector: "node", style: { "background-color": (n) => color(n.data("type")), label: "data(label)", "font-family": "IBM Plex Sans, Arial, sans-serif", "font-size": 10 * labelScale, color: css("--ink-2"), "text-valign": "bottom", "text-margin-y": 4, width: "data(size)", height: "data(size)", "min-zoomed-font-size": 6, "text-wrap": "wrap", "text-max-width": 120 * labelScale, "text-outline-color": halo, "text-outline-width": 2 } },
     { selector: "node[seed = 1]", style: { width: 18, height: 18, "border-width": 2.5, "border-color": css("--accent"), "background-color": halo, "font-weight": 600, color: css("--ink") } },
-    { selector: "edge", style: { width: 1, "line-color": css("--rule-strong"), "curve-style": "bezier", "target-arrow-shape": "triangle", "target-arrow-color": css("--rule-strong"), "arrow-scale": 0.7 } },
+    { selector: "edge", style: { width: 1, "line-color": css("--rule-strong"), "line-opacity": 0.55, "curve-style": "bezier", "target-arrow-shape": "triangle", "target-arrow-color": css("--rule-strong"), "arrow-scale": 0.6 } },
+    { selector: "node.lit", style: { label: "data(name)", color: css("--ink"), "font-weight": 600, "z-index": 10, "text-background-color": halo, "text-background-opacity": 0.9, "text-background-padding": 2, "text-background-shape": "roundrectangle", "text-outline-width": 0 } },
+    { selector: "edge.near", style: { width: 1.6, "line-color": css("--accent"), "line-opacity": 1, "target-arrow-color": css("--accent"), "z-index": 9 } },
     { selector: "edge[hot = 1]", style: { width: 2, "line-color": css("--accent"), "target-arrow-color": css("--accent"), label: "data(label)", "font-family": "IBM Plex Sans, Arial, sans-serif", "font-size": 9, color: css("--accent"), "text-rotation": "autorotate", "text-outline-color": halo, "text-outline-width": 2 } },
-    { selector: ".faded", style: { opacity: 0.3 } },
-    { selector: "node.picked", style: { "border-width": 3, "border-color": css("--accent"), color: css("--ink"), "font-weight": 600, width: 18, height: 18 } },
+    { selector: ".faded", style: { opacity: 0.14 } },
+    { selector: ".off", style: { display: "none" } },
+    { selector: "node.picked", style: { "border-width": 3, "border-color": css("--accent"), color: css("--accent"), "font-weight": 600, label: "data(name)", "z-index": 11, "text-background-color": halo, "text-background-opacity": 0.95, "text-background-padding": 3, "text-background-shape": "roundrectangle", "text-outline-width": 0 } },
   ];
 };
 
 // Force layout for the large graphs. Starting from random positions keeps cose from collapsing into knots.
-const forceLayout = (spread) => ({ name: "cose", animate: false, randomize: true, padding: 28, nodeRepulsion: () => 9000 * spread, idealEdgeLength: () => 48 * spread, edgeElasticity: () => 80, componentSpacing: 40 * spread, gravity: 1.4, nodeOverlap: 20, numIter: 2000 });
+const forceLayout = (spread) => ({ name: "cose", animate: false, randomize: true, padding: 28, nodeRepulsion: (n) => 9000 * spread * (1 + (n.data("size") || 12) / 14), idealEdgeLength: () => 48 * spread, edgeElasticity: () => 80, componentSpacing: 40 * spread, gravity: 1.4, nodeOverlap: 20, numIter: 2000 });
 // The cited facts are few and read top to bottom, in the direction of each relation.
 const factLayout = { name: "breadthfirst", directed: true, animate: false, padding: 34, spacingFactor: 1.05 };
 
-function drawGraph(el, nodes, edges, { seeds = new Set(), path = new Set(), spread = 1, labelTop = Infinity, layout = forceLayout(spread), edgeLabels = true, labelScale = 1 } = {}) {
+function drawGraph(el, nodes, edges, { seeds = new Set(), path = new Set(), spread = 1, labelTop = Infinity, layout = forceLayout(spread), edgeLabels = true, labelScale = 1, sizes = null, maxZoom = 2.2 } = {}) {
   if (!window.cytoscape) { el.innerHTML = '<p class="muted graph-missing">The graph library did not load, so the drawing is missing. The facts as text are not affected.</p>'; return null; }
   const ids = new Set(nodes.map((n) => n.key)), seen = new Set();
   // One drawn edge per node pair: repeated facts from several passages would pull clusters into knots.
@@ -112,16 +119,22 @@ function drawGraph(el, nodes, edges, { seeds = new Set(), path = new Set(), spre
   const cy = cytoscape({
     container: el,
     elements: [
-      ...nodes.map((n, i) => ({ data: { id: n.key, label: i < labelTop || seeds.has(n.key) ? n.name : "", name: n.name, type: n.type, seed: seeds.has(n.key) ? 1 : 0 } })),
+      ...nodes.map((n, i) => ({ data: { id: n.key, label: i < labelTop || seeds.has(n.key) ? n.name : "", name: n.name, type: n.type, seed: seeds.has(n.key) ? 1 : 0, size: sizes ? sizes[n.key] : 12 } })),
       ...edges.filter((e) => ids.has(e.source) && ids.has(e.target))
-        .map((e, i) => ({ data: { id: `e${i}`, source: e.source, target: e.target, label: edgeLabels ? e.type : "", hot: path.has(`${e.source}|${e.target}`) ? 1 : 0 } })),
+        .map((e, i) => ({ data: { id: `e${i}`, source: e.source, target: e.target, label: edgeLabels ? e.type : "", rel: e.type, hot: path.has(`${e.source}|${e.target}`) ? 1 : 0 } })),
     ],
     style: graphStyle(labelScale),
     layout,
     wheelSensitivity: 0.2,
-    maxZoom: 2.2,
+    maxZoom,
     minZoom: 0.2,
   });
+  // A force layout has no notion of the canvas shape: turn a tall drawing on its side to use a wide canvas.
+  const bb = cy.elements().boundingBox();
+  if (sizes && (bb.h > bb.w) !== (cy.height() > cy.width())) {
+    cy.nodes().positions((n) => ({ x: n.position("y"), y: n.position("x") }));
+    cy.fit(undefined, 28);
+  }
   cy.scratch("labelScale", labelScale);
   liveGraphs.add(cy);
   return cy;
@@ -426,7 +439,23 @@ $("#suggest").addEventListener("click", (e) => {
 });
 
 // ---------- graph view
-let bigGraph = null;
+let bigGraph = null, graphNodes = [], graphDegree = {};
+const hiddenTypes = new Set();
+function renderEntityList() {
+  const f = $("#entity-find").value.trim().toLowerCase();
+  const shown = graphNodes.filter((n) => !hiddenTypes.has(typeGroup(n.type)) && (!f || n.name.toLowerCase().includes(f))).slice(0, f ? 30 : 14);
+  $("#entity-list-title").textContent = f ? `Matching “${$("#entity-find").value.trim()}”` : "Most connected";
+  $("#entity-list").innerHTML = shown.length
+    ? shown.map((n) => `<li><button type="button" data-key="${esc(n.key)}" aria-pressed="${bigGraph && bigGraph.getElementById(n.key).hasClass("picked")}"><span><i class="dot" style="background:var(${TYPE_COLORS[n.type] || "--n-5"})"></i>${esc(n.name)}</span><span class="muted">${graphDegree[n.key] || 0}</span></button></li>`).join("")
+    : '<li class="muted entity-none">No entity in this view matches.</li>';
+}
+function applyTypeFilter() {
+  if (!bigGraph) return;
+  bigGraph.batch(() => bigGraph.nodes().forEach((n) => n.toggleClass("off", hiddenTypes.has(typeGroup(n.data("type"))))));
+  const picked = bigGraph.$("node.picked");
+  if (picked.length && picked.hasClass("off")) pickEntity(null);
+  renderEntityList();
+}
 const retryButton = (id) => `<button type="button" class="btn" id="${id}">Try again</button>`;
 
 function entityDetail(cy, node) {
@@ -440,15 +469,37 @@ function entityDetail(cy, node) {
     <button type="button" class="btn-text" id="entity-clear">Clear selection</button>`;
 }
 const ENTITY_HINT = '<p class="muted">Select an entity to see what it is linked to.</p>';
+// A selection opens its neighbourhood into a ring around it, grouped by type; clearing puts every node back.
+const EASE = "ease-out-cubic";
+function restorePositions(cy) {
+  const home = cy.scratch("home"); if (!home) return;
+  cy.nodes().forEach((n) => { const p = home[n.id()]; if (p) n.animate({ position: p }, { duration: 260, easing: EASE }); });
+  cy.removeScratch("home");
+}
+function ringAround(cy, node) {
+  const home = {}; cy.nodes().forEach((n) => { home[n.id()] = { ...n.position() }; });
+  cy.scratch("home", home);
+  const c = node.position(), ring = node.neighborhood("node").sort((a, b) => typeGroup(a.data("type")).localeCompare(typeGroup(b.data("type"))) || a.data("name").localeCompare(b.data("name")));
+  const r = Math.max(230, ring.length * 30);
+  ring.forEach((n, i) => {
+    const a = -Math.PI / 2 + (2 * Math.PI * i) / ring.length;
+    n.animate({ position: { x: c.x + 1.7 * r * Math.cos(a), y: c.y + r * Math.sin(a) } }, { duration: 260, easing: EASE });
+  });
+  return { x1: c.x - 1.7 * r - 140, x2: c.x + 1.7 * r + 140, y1: c.y - r - 60, y2: c.y + r + 60 };
+}
 function pickEntity(key) {
   const cy = bigGraph; if (!cy) return;
-  cy.elements().removeClass("faded picked");
+  restorePositions(cy);
+  cy.elements().removeClass("faded picked near lit");
   $$("#entity-list button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.key === key));
-  if (!key) { $("#entity-detail").innerHTML = ENTITY_HINT; return; }
+  if (!key) { $("#entity-detail").innerHTML = ENTITY_HINT; setTimeout(() => cy.animate({ fit: { eles: cy.elements(":visible"), padding: 28 }, duration: 260, easing: EASE }), 280); return; }
   const node = cy.getElementById(key);
   if (!node.length) return;
   cy.elements().not(node.closedNeighborhood()).addClass("faded");
-  node.addClass("picked");
+  node.addClass("picked"); node.connectedEdges().addClass("near"); node.neighborhood("node").addClass("lit");
+  const box = ringAround(cy, node);
+  const z = Math.min(cy.maxZoom(), cy.width() / (box.x2 - box.x1), cy.height() / (box.y2 - box.y1));
+  cy.animate({ zoom: z, pan: { x: cy.width() / 2 - z * (box.x1 + box.x2) / 2, y: cy.height() / 2 - z * (box.y1 + box.y2) / 2 } }, { duration: 260, easing: EASE });
   $("#entity-detail").innerHTML = entityDetail(cy, node);
 }
 
@@ -468,18 +519,26 @@ async function loadGraph() {
     // The most connected first, whichever order the backend sends: only these get a label.
     const degree = {};
     for (const e of g.edges) { degree[e.source] = (degree[e.source] || 0) + 1; degree[e.target] = (degree[e.target] || 0) + 1; }
-    const nodes = [...g.nodes].sort((a, b) => (degree[b.key] || 0) - (degree[a.key] || 0));
+    // An entity with no relation in this sample says nothing about connections: leave it out of the drawing.
+    const nodes = [...g.nodes].filter((n) => degree[n.key]).sort((a, b) => degree[b.key] - degree[a.key]);
+    const top = degree[nodes[0].key], sizes = {};
+    for (const n of nodes) sizes[n.key] = Math.round(9 + 25 * Math.sqrt(degree[n.key] / top));
+    graphNodes = nodes; graphDegree = degree;
     dropGraph(bigGraph);
     const el = $("#biggraph"); el.innerHTML = "";
     const narrow = matchMedia("(max-width: 40rem)").matches;  // a phone zooms out further, so fewer and larger labels
-    bigGraph = drawGraph(el, nodes, g.edges, { spread: 1.6, labelTop: narrow ? 8 : 16, labelScale: narrow ? 3.2 : 1.9 });
+    bigGraph = drawGraph(el, nodes, g.edges, { spread: 2.1, labelTop: narrow ? 6 : 12, labelScale: narrow ? 3.4 : 2.5, sizes, maxZoom: narrow ? 0.5 : 0.7 });
     if (bigGraph) {
       for (const n of nodes) bigGraph.getElementById(n.key).data("description", n.description || "");
       bigGraph.on("tap", "node", (e) => pickEntity(e.target.id()));
       bigGraph.on("tap", (e) => { if (e.target === bigGraph) pickEntity(null); });
+      // Hover previews a neighbourhood without changing the selection.
+      bigGraph.on("mouseover", "node", (e) => { if (!bigGraph.$("node.picked").length) { e.target.addClass("lit"); e.target.connectedEdges().addClass("near"); } });
+      bigGraph.on("mouseout", "node", (e) => { if (!bigGraph.$("node.picked").length) { e.target.removeClass("lit"); e.target.connectedEdges().removeClass("near"); } });
     }
-    $("#legend").innerHTML = legendHtml(nodes);
-    $("#entity-list").innerHTML = nodes.slice(0, 14).map((n) => `<li><button type="button" data-key="${esc(n.key)}" aria-pressed="false"><span>${esc(n.name)}</span><span class="muted">${degree[n.key] || 0}</span></button></li>`).join("");
+    $("#legend").innerHTML = legendHtml(nodes, true);
+    hiddenTypes.clear(); $("#entity-find").value = "";
+    renderEntityList();
     $("#entity-detail").innerHTML = bigGraph ? ENTITY_HINT : "";
   } catch (e) {
     state.innerHTML = stateBlock("error", "The graph could not be loaded", sentence(e.message), retryButton("graph-retry"));
@@ -487,6 +546,13 @@ async function loadGraph() {
 }
 $("#graph-state").addEventListener("click", (e) => { if (e.target.closest("#graph-retry")) loadGraph(); });
 $("#entity-list").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) pickEntity(b.getAttribute("aria-pressed") === "true" ? null : b.dataset.key); });
+$("#legend").addEventListener("click", (e) => {
+  const b = e.target.closest(".legend-filter"); if (!b) return;
+  const on = b.getAttribute("aria-pressed") !== "true";
+  b.setAttribute("aria-pressed", on); on ? hiddenTypes.delete(b.dataset.type) : hiddenTypes.add(b.dataset.type);
+  applyTypeFilter();
+});
+$("#entity-find").addEventListener("input", renderEntityList);
 $("#entity-detail").addEventListener("click", (e) => { if (e.target.closest("#entity-clear")) pickEntity(null); });
 const zoomBy = (f) => { if (bigGraph) bigGraph.zoom({ level: bigGraph.zoom() * f, renderedPosition: { x: bigGraph.width() / 2, y: bigGraph.height() / 2 } }); };
 $("#zoom-in").addEventListener("click", () => zoomBy(1.3));
