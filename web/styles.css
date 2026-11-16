@@ -199,6 +199,28 @@ main { flex: 1; width: 100%; max-width: 78rem; margin: 0 auto; padding: 2.5rem v
 /* A canvas swallows swipes on a touch screen. The compact drawing is an illustration of the list above it. */
 @media (pointer: coarse) { .graph-canvas.compact:not(.compact-all) { pointer-events: none; } }
 
+/* The route: one numbered stop per step, joined by a rule. A second search or a stop shows in ochre. */
+.route { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); margin: 1rem 0 1.5rem; counter-reset: step; }
+.route-step { position: relative; min-width: 0; padding: 1.65rem .75rem 0 0; animation: route-in .32s cubic-bezier(.23, 1, .32, 1) both; animation-delay: calc(var(--i) * 45ms); }
+.route-step::before { counter-increment: step; content: counter(step); position: absolute; top: 0; left: 0; z-index: 1; width: 1.25rem; height: 1.25rem; border-radius: 50%; background: var(--accent); color: var(--on-accent); font: 600 .68rem/1.25rem var(--sans); text-align: center; font-variant-numeric: tabular-nums; }
+.route-step::after { content: ""; position: absolute; top: .6rem; left: 1.25rem; right: 0; height: 1.5px; background: var(--accent); opacity: .35; }
+.route-step:last-child::after { display: none; }
+.route-step b { display: block; font: 600 .82rem/1.3 var(--sans); color: var(--ink); }
+.route-what { display: block; font-size: .78rem; line-height: 1.35; color: var(--ink-2); text-wrap: pretty; }
+.route-time { display: block; margin-top: .1rem; font-size: .72rem; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.route-step[data-state="retry"]::before { background: var(--warn-bg); color: var(--warn); box-shadow: inset 0 0 0 1.5px var(--warn-rule); }
+.route-step[data-state="retry"] .route-what { color: var(--warn); }
+.route-step[data-state="pending"]::before { background: var(--surface); color: var(--ink-3); box-shadow: inset 0 0 0 1.5px var(--rule-strong); }
+.route-step[data-state="pending"]::after { background: var(--rule-strong); }
+.route-step[data-state="pending"] b { color: var(--ink-2); }
+.working .route { margin: .9rem 0 1rem; }
+@keyframes route-in { from { opacity: 0; transform: translateY(4px); } }
+@media (prefers-reduced-motion: reduce) { .route-step { animation: none; } }
+@media (max-width: 40rem) {
+  .route { grid-auto-flow: row; gap: .7rem; }
+  .route-step { padding: 0 0 0 2rem; }
+  .route-step::after { top: 1.35rem; bottom: -.7rem; left: .6rem; right: auto; width: 1.5px; height: auto; }
+}
 .workflow { margin-top: 2rem; font-size: .9rem; }
 .workflow summary { cursor: pointer; color: var(--ink-2); min-height: 2rem; }
 .workflow summary:hover { color: var(--accent); }

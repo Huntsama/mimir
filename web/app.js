@@ -354,9 +354,36 @@ const renderTrace = (trace) => trace.map((t) => {
   return `<li><span>${esc(STEP_NAMES[t.step] || t.step)}</span>${d ? `<span class="muted"> ${esc(d)}</span>` : ""}</li>`;
 }).join("");
 
-// /api/ask answers all at once, so these show the route taken, not live progress.
-const LOADING_STEPS = (mode) => mode === "agent" ? ["Choose where to look, search, read, repeat (up to 5 steps)", "Write claims and check each quote", "Check each claim against its sources"] : ["Read the question", mode === "lexical" ? "Search by keywords" : "Search the passages and the graph",
-  ...(mode === "graph" || mode === "hybrid" ? ["Check the evidence is enough"] : []), "Write claims and check each quote", "Check each claim against its sources"];
+// ---------- the route: every step the answer went through, in order, with what it found
+const ROUTE_NAMES = { analyze: "Read", retrieve: "Search", grade: "Enough?", generate: "Write", verify: "Verify", agent: "Agent" };
+function routeSteps(r) {
+  const out = []; let t = r.started;
+  for (const s of r.trace || []) {
+    const sec = t ? s.t - t : 0; t = s.t;
+    const last = out[out.length - 1];
+    if (s.step === "agent" && last && last.step === "agent") { last.n += 1; last.seconds += sec; continue; }
+    out.push({ step: s.step, seconds: sec, n: 1, raw: s });
+  }
+  return out.map((x) => {
+    const s = x.raw; let o = "", state = "ok";
+    switch (x.step) {
+      case "analyze": o = s.abroad ? "Another country: stopped" : plural(s.keywords?.length || 0, "key term"); if (s.abroad) state = "retry"; break;
+      case "retrieve": o = [s.chunks !== undefined && plural(s.chunks, "passage"), s.facts && plural(s.facts, "fact")].filter(Boolean).join(" · "); break;
+      case "grade": o = s.sufficient ? "Enough evidence" : "Too thin: searched again"; if (!s.sufficient) state = "retry"; break;
+      case "generate": o = s.abstained ? "Nothing to quote" : `${plural(s.claims, "claim")}${s.rejected ? ` · ${s.rejected} failed the quote check` : ""}`; break;
+      case "verify": { const d = (s.unsupported || 0) + (s.off_topic || 0); o = !s.kept && !d ? "Nothing to check" : `${s.kept} kept${d ? ` · ${d} dropped` : ""}`; break; }
+      case "agent": o = plural(x.n, "tool step"); break;
+    }
+    return { name: ROUTE_NAMES[x.step] || x.step, full: STEP_NAMES[x.step] || x.step, detail: x.step === "agent" ? "" : stepDetail(s), o, state, seconds: x.seconds };
+  });
+}
+const routeHtml = (steps, pending = false) => steps.map((s, i) =>
+  `<li class="route-step" data-state="${pending ? "pending" : s.state}" style="--i:${i}"${s.detail ? ` title="${esc(s.detail)}"` : ""}>
+    <b>${esc(s.name)}</b><span class="route-what">${esc(pending ? s.full : s.o)}</span>${!pending && s.seconds > 0.05 ? `<span class="route-time">${s.seconds.toFixed(1)} s</span>` : ""}</li>`).join("");
+const pendingRoute = (mode) => mode === "agent"
+  ? [["Agent", "Choose where to look, search, read, repeat"], ["Write", "Write claims and check each quote"], ["Verify", "Check each claim against its sources"]]
+  : [["Read", "Read the question"], ["Search", mode === "lexical" ? "Search by keywords" : "Search passages and graph"], ...(mode === "graph" || mode === "hybrid" ? [["Enough?", "Check the evidence is enough"]] : []), ["Write", "Write claims and check each quote"], ["Verify", "Check each claim against its sources"]];
+
 
 // ---------- asking
 let current = null, busy = false, lastQuestion = "";
@@ -380,13 +407,14 @@ async function askQuestion(q) {
   $("#scope").hidden = false;
   lastQuestion = q; showAskedLine();
   $("#meta").textContent = "";
+  $("#route").hidden = true;
   $("#warnings").innerHTML = "";
   dropGraph(questionGraph); questionGraph = null; showingAll = false;
   current = null;
   const started = Date.now();
   $("#answer").innerHTML = `<div class="working"><div class="working-bar" aria-hidden="true"></div>
     <p class="state-title">Working through the documents <span id="elapsed" class="muted" aria-hidden="true"></span></p>
-    <ol class="working-steps">${LOADING_STEPS(mode).map((s) => `<li>${esc(s)}</li>`).join("")}</ol>
+    <ol class="route" aria-label="Steps Mimir will take">${routeHtml(pendingRoute(mode).map(([name, full]) => ({ name, full })), true)}</ol>
     <p class="muted">The answer appears when the last step is done. On the free API tier this can take up to about two minutes.</p></div>`;
   announce("Searching the documents. This can take up to about two minutes.");
   const tick = setInterval(() => { const el = $("#elapsed"); if (el) el.textContent = `${Math.round((Date.now() - started) / 1000)} s`; }, 1000);
@@ -403,6 +431,9 @@ async function askQuestion(q) {
     showingAll = !citedGraphParts(r).nodes.length;  // nothing cited: show the graph around the question instead of an empty space
     $("#usage").innerHTML = renderUsage(r, q);
     $("#trace").innerHTML = renderTrace(r.trace);
+    const route = routeSteps(r);
+    $("#route").innerHTML = routeHtml(route); $("#route").hidden = !route.length;
+    $("#route").style.maxWidth = `${route.length * 9}rem`;  // a short route keeps its stops close together
     $("#after-answer").hidden = false;
     if (!$("#graph-block").hidden) drawQuestionGraph(r);
     const first = r.claims.flatMap((c) => c.cites).find((m) => m[0] === "S");
