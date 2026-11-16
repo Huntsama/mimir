@@ -102,12 +102,13 @@ const graphStyle = (labelScale = 1) => {
     { selector: "edge[hot = 1]", style: { width: 2, "line-color": css("--accent"), "target-arrow-color": css("--accent"), label: "data(label)", "font-family": "IBM Plex Sans, Arial, sans-serif", "font-size": 9, color: css("--accent"), "text-rotation": "autorotate", "text-outline-color": halo, "text-outline-width": 2 } },
     { selector: ".faded", style: { opacity: 0.14 } },
     { selector: ".off", style: { display: "none" } },
+    { selector: ".context", style: { opacity: 0.4 } },
     { selector: "node.picked", style: { "border-width": 3, "border-color": css("--accent"), color: css("--accent"), "font-weight": 600, label: "data(name)", "z-index": 11, "text-background-color": halo, "text-background-opacity": 0.95, "text-background-padding": 3, "text-background-shape": "roundrectangle", "text-outline-width": 0 } },
   ];
 };
 
 // Force layout for the large graphs. Starting from random positions keeps cose from collapsing into knots.
-const forceLayout = (spread) => ({ name: "cose", animate: false, randomize: true, padding: 28, nodeRepulsion: (n) => 9000 * spread * (1 + (n.data("size") || 12) / 14), idealEdgeLength: () => 48 * spread, edgeElasticity: () => 80, componentSpacing: 40 * spread, gravity: 1.4, nodeOverlap: 20, numIter: 2000 });
+const forceLayout = (spread) => ({ name: "cose", animate: false, randomize: true, padding: 28, nodeDimensionsIncludeLabels: true, nodeRepulsion: (n) => 9000 * spread * (1 + (n.data("size") || 12) / 14), idealEdgeLength: () => 48 * spread, edgeElasticity: () => 80, componentSpacing: 40 * spread, gravity: 1.4, nodeOverlap: 20, numIter: 2000 });
 // The cited facts are few and read top to bottom, in the direction of each relation.
 const factLayout = { name: "breadthfirst", directed: true, animate: false, padding: 34, spacingFactor: 1.05 };
 
@@ -276,6 +277,19 @@ function citedGraphParts(r) {
   return { nodes, edges, path: new Set(edges.map(edgeKey)) };
 }
 
+// Cited facts that share no entity draw as loose pairs, which say little: show them inside the graph around the question.
+function citedAreLoose(r) {
+  const deg = {};
+  for (const e of citedGraphParts(r).edges) { deg[e.source] = (deg[e.source] || 0) + 1; deg[e.target] = (deg[e.target] || 0) + 1; }
+  return !Object.values(deg).some((d) => d >= 2);
+}
+const degreeSizes = (nodes, edges, min, span) => {
+  const deg = {}; for (const e of edges) { deg[e.source] = (deg[e.source] || 0) + 1; deg[e.target] = (deg[e.target] || 0) + 1; }
+  const top = Math.max(1, ...Object.values(deg)), sizes = {};
+  for (const n of nodes) sizes[n.key] = Math.round(min + span * Math.sqrt((deg[n.key] || 0) / top));
+  return sizes;
+};
+
 function drawQuestionGraph(r) {
   const el = $("#qgraph"), parts = citedGraphParts(r), all = r.graph?.nodes || [];
   dropGraph(questionGraph); questionGraph = null;
@@ -291,8 +305,14 @@ function drawQuestionGraph(r) {
   el.innerHTML = "";
   el.setAttribute("aria-label", showAll ? "Graph of the entities around the question, with the cited facts highlighted" : "Graph of the facts listed above");
   const seeds = new Set(all.filter((n) => n.hops === 0).map((n) => n.key));
-  questionGraph = showAll ? drawGraph(el, all, r.graph.edges || [], { seeds, path: parts.path, labelTop: 18, labelScale: 1.4 })
+  questionGraph = showAll ? drawGraph(el, all, r.graph.edges || [], { seeds, path: parts.path, labelTop: 0, labelScale: 2.1, sizes: degreeSizes(all, r.graph.edges || [], 8, 14), maxZoom: 1 })
     : drawGraph(el, parts.nodes, parts.edges, { path: parts.path, layout: factLayout, edgeLabels: false });  // the list above names each relation
+  if (questionGraph && showAll) {
+    // Name only what the answer used: the cited relations, their ends and the question's own entities.
+    const used = new Set(parts.nodes.map((n) => n.key));
+    questionGraph.nodes().forEach((n) => { if (used.has(n.id()) || n.data("seed")) n.addClass("lit"); else n.addClass("context"); });
+    questionGraph.edges().forEach((e) => { if (!e.data("hot")) e.addClass("context"); });
+  }
 }
 
 function renderFacts(r) {
@@ -428,7 +448,7 @@ async function askQuestion(q) {
     $("#sources").innerHTML = renderSourceIndex(r);
     $("#sources-block").hidden = !r.sources.length;
     $("#facts").innerHTML = renderFacts(r);
-    showingAll = !citedGraphParts(r).nodes.length;  // nothing cited: show the graph around the question instead of an empty space
+    showingAll = citedAreLoose(r);  // nothing cited, or only loose pairs: show them in the graph around the question
     $("#usage").innerHTML = renderUsage(r, q);
     $("#trace").innerHTML = renderTrace(r.trace);
     const route = routeSteps(r);
