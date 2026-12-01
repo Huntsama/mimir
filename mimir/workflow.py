@@ -185,7 +185,7 @@ Leave out anything that does not directly answer the question.
 The evidence must be about the same place, category and period as the question: a figure for Belgium is not an answer about another country, and a figure for one category of worker is not an answer about another.
 Every claim cites at least one source [S#] with a quote; graph facts [F#] can be cited next to it, never alone. Each quote is copied exactly from its passage, in the passage's own language and never translated, is at least
 12 characters long, and supports the whole claim, not just shares words with it. At most 8 claims.
-If the context does not answer the question, return {"claims": []}."""
+If the context does not answer the question, return {"claims": []}. Never write a claim about what the sources do not say."""
 
 # Baseline modes give no facts; without this rule the model still cites [F#] and every claim is rejected.
 NO_FACTS_RULE = """
@@ -246,6 +246,24 @@ def validate_claims(raw, chunks, facts) -> tuple[list[dict], int]:
     return [k for k in kept.values() if k["quotes"]], rejected
 
 
+# A claim about the evidence rather than the law ("X is not mentioned in [S1]") quotes a real passage and so passes
+# both checks, but it is a refusal: it must count as "the documents do not say", not as an answer.
+_SOURCES = r"(?:sources?|documents?|passages?|context|evidence|texts?|information provided|S\d+)"
+_META = re.compile(
+    r"\b(?:not|never|nowhere)\s+(?:\w+\s+)?(?:mentioned|referenced|discussed)\b"
+    r"|\bno\s+(?:\w+\s+)?(?:mention|information|reference)\b"
+    rf"|\bnot\s+(?:\w+\s+)?(?:stated|specified|addressed|covered|provided|found|given)\s+(?:in|by)\s+(?:the\s+)?(?:\w+\s+)?{_SOURCES}\b"
+    rf"|\b{_SOURCES}\b[^.]*?\b(?:do(?:es)?\s+not|do(?:es)?n't|never|fail to)\s+(?:\w+\s+)?"
+    r"(?:say|state|mention|specify|address|discuss|contain|cover|provide|indicate|answer)"
+    r"|\b(?:ne|n')\s*(?:\w+\s+)?(?:mentionne|précise|indique)\w*\s+pas\b|\bpas\s+mentionné|\baucune\s+information"
+    r"|\bniet\s+(?:\w+\s+)?vermeld|\bgeen\s+informatie",
+    re.I)
+
+
+def is_meta_refusal(text: str) -> bool:
+    return bool(_META.search(text))
+
+
 def _fact_line(i, f) -> str:
     return f"[F{i + 1}] {f['source']} -{f['type']}-> {f['target']}" + (f' (quote: "{f["quote"]}")' if f.get("quote") else "")
 
@@ -262,10 +280,11 @@ def generate(state: State) -> State:
         raw = llm.chat_json(ANSWER_SYSTEM + ("" if state["facts"] else NO_FACTS_RULE), user, max_tokens=2000)
     except ValueError:  # unparseable twice: an answer with no valid claim
         raw = None
-    state["claims"], rejected = validate_claims(raw, state["chunks"], state["facts"])
+    claims, rejected = validate_claims(raw, state["chunks"], state["facts"])
+    state["claims"] = [c for c in claims if not is_meta_refusal(c["text"])]
     if rejected:
         state["warnings"].append(f"{rejected} generated claim(s) failed the citation check and were removed.")
-    _log(state, "generate", claims=len(state["claims"]), rejected=rejected)
+    _log(state, "generate", claims=len(state["claims"]), rejected=rejected, refusals=len(claims) - len(state["claims"]))
     return state
 
 

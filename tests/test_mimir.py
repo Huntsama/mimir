@@ -322,6 +322,31 @@ def test_claim_needs_a_passage_quote_even_when_merged_entries_cite_facts():
     assert workflow.validate_claims(raw, CHUNKS, FACTS) == ([], 2)
 
 
+@pytest.mark.parametrize("text, meta", [
+    ("Inburgering is not mentioned in [S1].", True),
+    ("The provided sources do not say whether Antwerp requires it.", True),
+    ("The fee is not specified in the provided passages.", True),
+    ("There is no information about the integration course.", True),
+    ("Le document ne mentionne pas ce cours.", True),
+    ("The 650 hours do not include holiday work.", False),
+    ("EU citizens do not need a work permit.", False),
+    ("The fee is not refunded if the application is refused.", False),
+])
+def test_meta_refusal_detection(text, meta):
+    assert workflow.is_meta_refusal(text) is meta
+
+
+def test_claim_about_what_the_sources_do_not_say_is_an_abstention(mem, monkeypatch):
+    def chat(messages, **kw):
+        if "claims" not in messages[0]["content"]:
+            return fake_chat(messages)
+        quote = re.search(r"\[S1\] \([^)]*\) (.{20})", messages[-1]["content"])[1]
+        return json.dumps({"claims": [claim("Inburgering is not mentioned in [S1].", [("S1", quote)])]})
+    monkeypatch.setattr(llm, "chat", chat)
+    r = workflow.ask("Do I have to take the inburgering course?", mode="vector")
+    assert r["abstained"] and r["answer"] == workflow.NO_ANSWER and r["claims"] == []
+
+
 class Reply:
     status_code = 200
     def raise_for_status(self): pass
