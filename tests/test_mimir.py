@@ -137,6 +137,29 @@ def test_api_validation_and_upload_auth(mem):
     assert c.get("/api/recommend?doc_id=nope").status_code == 404
 
 
+def test_upload_does_not_block_other_requests(mem, monkeypatch):
+    import asyncio
+    import time
+    from mimir import api
+    monkeypatch.setattr(api, "settings", dataclasses.replace(api.settings, admin_token="t"))
+    monkeypatch.setattr(api, "ingest_file", lambda store, path: time.sleep(0.5) or {"doc_id": "x"})
+    done = []
+
+    async def run():
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=api.app), base_url="http://t") as c:
+            async def upload():
+                await c.post("/api/ingest", files={"file": ("a.txt", b"hi")}, headers={"X-Admin-Token": "t"})
+                done.append("upload")
+
+            async def health():
+                await asyncio.sleep(0.1)
+                await c.get("/api/health")
+                done.append("health")
+            await asyncio.gather(upload(), health())
+    asyncio.run(run())
+    assert done == ["health", "upload"]
+
+
 # ---------- claims, extraction and storage ---------------------------------------------
 
 CHUNKS = [{"text": "Alice writes Python services for the data platform."}, {"text": "Bob runs payroll."}]

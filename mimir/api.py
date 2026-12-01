@@ -9,6 +9,7 @@ import httpx
 from fastapi import FastAPI, File, Header, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
+from starlette.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
 
 from .config import ROOT, settings
@@ -119,7 +120,8 @@ async def ingest_endpoint(file: UploadFile = File(...), x_admin_token: str = Hea
         path = Path(tmp) / name
         path.write_bytes(data)
         try:
-            return ingest_file(get_store(), path)
+            # ingest_file is blocking (model calls, rate-limit sleeps): keep it off the event loop.
+            return await run_in_threadpool(ingest_file, get_store(), path)
         except ValueError as e:
             raise HTTPException(422, str(e)) from e
 
