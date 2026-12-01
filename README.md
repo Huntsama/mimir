@@ -28,7 +28,7 @@ flowchart LR
 
 ## How well it works
 
-Measured on 64 held-out questions (48 answerable, 16 that must be refused) in `eval/questions.jsonl`. They were drafted from the same 12 documents, and the scores come from one run, so treat them as a first reading, not a benchmark. Full tables: [docs/EVAL.md](docs/EVAL.md).
+Measured on 64 held-out questions (48 answerable, 16 that must be refused) in `eval/questions.jsonl`. They were drafted from the same 12 documents, and the answer step was run three times (the model does not answer identically twice), so treat them as a first reading, not a benchmark. Full tables: [docs/EVAL.md](docs/EVAL.md).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/readme-retrieval-dark.png">
@@ -39,17 +39,17 @@ Plain vector search finds the gold passage in the top 6 for 94% of questions; ad
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/readme-outcomes-dark.png">
-  <img alt="Answerable questions: 38 correct, 5 refused although the answer was there, 5 wrong. Must-refuse questions: 12 refused, 4 answered" src="docs/img/readme-outcomes-light.png">
+  <img alt="Three runs pooled. Answerable questions: 116 of 144 answers correct, 10 refused although the answer was there, 18 wrong. Must-refuse questions: 37 of 48 refused, 11 answered" src="docs/img/readme-outcomes-light.png">
 </picture>
 
-79% of answerable questions get a correct answer, and 10% get a wrong one; of the 16 questions it should refuse, it answers 4. Every one of those 9 bad answers came with quotes that passed the quote check: each quote is real, but about a neighbouring rule (the long-term-residence period given for citizenship, the standard salary threshold given to someone under 30). A question took 11.3 seconds at the median and about 6,200 tokens on average.
+Over three runs, 81% of answerable questions get a correct answer (77 to 83% per run) and 12% get a wrong one (10 to 15%); of the questions it should refuse, it refuses 77% (69 to 81%). The wrong answers came with quotes that passed the quote check: each quote is real, but about a neighbouring rule (the long-term-residence period given for citizenship, the standard salary threshold given to someone under 30). A question takes about 10 seconds at the median and about 5,900 tokens.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/readme-kinds-dark.png">
-  <img alt="Outcomes per question kind: eligibility 6 correct, 2 refused, 3 wrong; not in the documents 3 refused, 3 answered; numbers 15 of 16 correct" src="docs/img/readme-kinds-light.png">
+  <img alt="Outcomes per question kind over three runs: eligibility questions give 10 of the 18 wrong answers; not in the documents 10 refused, 8 answered; numbers 43 of 48 correct" src="docs/img/readme-kinds-light.png">
 </picture>
 
-The errors cluster: eligibility questions ("can I, as a ...") give 3 of the 5 wrong answers, and half the questions whose answer is not in the documents get answered anyway. Next is a `verify` step, run by a second model, that checks each claim concerns the same procedure and person as the question.
+The errors cluster: eligibility questions ("can I, as a ...") give 10 of the 18 wrong answers over three runs, and almost half the questions whose answer is not in the documents get answered anyway. Next is a `verify` step, run by a second model, that checks each claim concerns the same procedure and person as the question.
 
 ## Run it
 
