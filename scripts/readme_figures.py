@@ -1,6 +1,7 @@
 """The README figures, each in a light and a dark version (GitHub shows the one matching the viewer's theme).
 
-    python scripts/readme_figures.py        -> docs/img/readme-<name>-{light,dark}.png
+    python scripts/readme_figures.py                    -> docs/img/readme-<name>-{light,dark}.png
+    python scripts/readme_figures.py run1.json run2.json run3.json   pools the answers of several eval runs
 
 Reads data/eval-results.json, which `python scripts/eval.py` writes. data/ is git-ignored, so a fresh clone
 needs an evaluation run first (it uses API quota). This script makes no model calls. Needs matplotlib, which
@@ -10,6 +11,7 @@ is not in requirements.txt. One story per figure:
   kinds      the same outcomes per question kind: wrong answers cluster in eligibility and not-in-docs
 """
 import json
+import sys
 from collections import Counter
 from pathlib import Path
 
@@ -146,8 +148,11 @@ def outcomes(d, t, theme):
     fig, ax = plt.subplots(figsize=(9, 2.9))
     stacked(ax, [(f"Answer is in the\ndocuments ({sum(ans.values())})", ans),
                  (f"Must refuse\n({sum(ref.values())})", ref)], t, show_pct=True)
-    ax.set_title("1 answer in 10 is wrong, and it still comes with real quotes")
-    subtitle(ax, f"Outcome per question, {len(rows)} held-out questions, full workflow (one run); "
+    runs = d.get("runs", 1)
+    wrong = ans.get("wrong", 0) / max(1, sum(ans.values()))
+    ax.set_title(f"About 1 answer in {round(1 / wrong) if wrong else '-'} is wrong, and it still comes with real quotes")
+    subtitle(ax, f"Outcome per question, {len(rows) // runs} held-out questions, full workflow "
+                 f"({'one run' if runs == 1 else f'{runs} runs pooled'}); "
                  f"orange = the user is told something false", t)
     save(fig, "outcomes", theme)
 
@@ -174,14 +179,20 @@ def kinds(d, t, theme):
     ax.text(101, split + 0.1, "must refuse", color=t["text2"], fontsize=8.5, va="top")
     legend(ax, t, -0.09)
     ax.set_title("Wrong answers cluster in eligibility questions and gaps in the documents")
-    subtitle(ax, "Outcome per question kind, full workflow; bar = share of that kind, number = questions", t)
+    runs = d.get("runs", 1)
+    subtitle(ax, "Outcome per question kind, full workflow; bar = share of that kind, number = "
+                 + ("questions" if runs == 1 else f"answers over {runs} runs"), t)
     save(fig, "kinds", theme)
 
 
 if __name__ == "__main__":
-    if not RESULTS.exists():
+    if not sys.argv[1:] and not RESULTS.exists():
         raise SystemExit(f"{RESULTS} is missing: run `python scripts/eval.py` first (uses API quota)")
-    d = json.loads(RESULTS.read_text())
+    files = [Path(a) for a in sys.argv[1:]] or [RESULTS]
+    runs = [json.loads(f.read_text()) for f in files]
+    d = runs[0]
+    d["answer_rows"] = [r for x in runs for r in x["answer_rows"]]  # retrieval is deterministic: taken from the first run
+    d["runs"] = len(runs)
     for theme, t in THEMES.items():
         style(t)
         for fn in (retrieval, outcomes, kinds):
