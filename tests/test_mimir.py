@@ -161,6 +161,7 @@ def test_valid_claim_keeps_validated_markers_only():
     claim("Words changed.", [("S1", "Alice writes Java services")]),
     claim("Fabricated fact.", facts=["F2"]),
     claim("No citation at all."),
+    claim("Graph fact only, no passage quote.", facts=["F1"]),
     "not a claim",
 ])
 def test_invalid_claims_are_rejected(bad):
@@ -314,6 +315,11 @@ def test_repeated_claims_are_merged():
     raw = {"claims": [claim("Bob runs payroll.", [("S2", "Bob runs payroll")]), claim("Bob runs payroll.", facts=["F1"])]}
     kept, rejected = workflow.validate_claims(raw, CHUNKS, FACTS)
     assert rejected == 0 and [c["text"] for c in kept] == ["Bob runs payroll."] and kept[0]["cites"] == ["S2", "F1"]
+
+
+def test_claim_needs_a_passage_quote_even_when_merged_entries_cite_facts():
+    raw = {"claims": [claim("Alice knows Python.", facts=["F1"]), claim("Alice knows Python.", facts=["F1"])]}
+    assert workflow.validate_claims(raw, CHUNKS, FACTS) == ([], 2)
 
 
 class Reply:

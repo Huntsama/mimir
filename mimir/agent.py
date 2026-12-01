@@ -118,8 +118,9 @@ def research(state) -> None:
         seen = run_tool(state, tool, arg)
         _log(state, "agent", n=n, tool=tool, input=arg[:200], thought=thought, new=len(state["chunks"]) - before)
         history.append(f"Step {n}: {tool}({arg!r})\nResult:\n{seen}")
-    if not state["chunks"] and not state["facts"]:
-        # The model stopped without looking. One plain search, so "no answer" means the documents do not say it.
+    if not state["chunks"]:
+        # The model stopped without finding a passage, and claims need one. One plain search, so "no answer"
+        # means the documents do not say it.
         run_tool(state, "search_meaning", state["question"])
         _log(state, "agent", n=0, tool="search_meaning", input=state["question"][:200], thought="(code) nothing was searched yet",
              new=len(state["chunks"]))

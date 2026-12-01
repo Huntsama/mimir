@@ -9,7 +9,8 @@
 analyze   pulls the key terms out of the question, and notices a question about another country.
 retrieve  ranks passages by meaning, by graph links and by keywords, and fuses the rankings.
 grade     asks the model if the evidence is enough; if not, searches once more with a better query.
-generate  writes claims, each with an exact quote. Code drops any claim whose quote is not in a passage.
+generate  writes claims, each with an exact quote. Code drops any claim whose quote is not in a passage,
+          and any claim backed by graph facts alone: a fact can add context, never replace the passage.
 verify    a second model call drops claims the evidence does not state, or that do not answer the question.
 
 An answer can come out empty, and that is a result: "the documents do not say", never a guess.
@@ -182,7 +183,7 @@ Return JSON only:
              "facts": ["F2"]}]}
 Leave out anything that does not directly answer the question.
 The evidence must be about the same place, category and period as the question: a figure for Belgium is not an answer about another country, and a figure for one category of worker is not an answer about another.
-Every claim cites at least one source or fact. Each quote is copied exactly from its passage, in the passage's own language and never translated, is at least
+Every claim cites at least one source [S#] with a quote; graph facts [F#] can be cited next to it, never alone. Each quote is copied exactly from its passage, in the passage's own language and never translated, is at least
 12 characters long, and supports the whole claim, not just shares words with it. At most 8 claims.
 If the context does not answer the question, return {"claims": []}."""
 
@@ -200,11 +201,15 @@ def _ref(ref, kind, n):
 def validate_claims(raw, chunks, facts) -> tuple[list[dict], int]:
     """The mechanical check. Keep the claims whose every citation exists and whose every quote appears word for
     word in a retrieved passage (the cited one, or another one, which then replaces the cited marker).
+    A claim must end up with at least one passage quote. Graph facts are not checked here: their quote was
+    checked against its own passage at indexing time, but that passage may not be among the retrieved ones,
+    so a claim citing only facts would reach the reader with no quote they can see.
     Returns ([{text, cites, quotes}], number of claims rejected); quotes maps "S#" to its quotes."""
     claims = raw.get("claims") if isinstance(raw, dict) else None
     if not isinstance(claims, list):
         return [], 1
     kept, rejected = {}, 0  # claim text -> validated claim; a claim repeated once per source is merged
+    entries = defaultdict(int)  # claim text -> how many valid entries were merged into it
     for c in claims:
         srcs = (c.get("sources") or []) if isinstance(c, dict) else None
         fs = (c.get("facts") or []) if isinstance(c, dict) else None
@@ -231,12 +236,14 @@ def validate_claims(raw, chunks, facts) -> tuple[list[dict], int]:
         if ok:  # markers the model typed into the text are replaced by the validated ones
             text = re.sub(r"\s*\[[SF]\d+\]", "", c["text"]).strip()
             k = kept.setdefault(text, {"text": text, "cites": [], "quotes": {}})
+            entries[text] += 1
             k["cites"] = list(dict.fromkeys(k["cites"] + marks))
             for m, q in quotes.items():
                 k["quotes"].setdefault(m, []).extend(q)
         else:
             rejected += 1
-    return list(kept.values()), rejected
+    rejected += sum(entries[t] for t, k in kept.items() if not k["quotes"])
+    return [k for k in kept.values() if k["quotes"]], rejected
 
 
 def _fact_line(i, f) -> str:
@@ -244,7 +251,7 @@ def _fact_line(i, f) -> str:
 
 
 def generate(state: State) -> State:
-    if not state["chunks"] and not state["facts"]:  # nothing to quote from: no model call
+    if not state["chunks"]:  # no passage to quote from: no model call
         state["claims"] = []
         _log(state, "generate", claims=0, rejected=0, abstained=True)
         return state
