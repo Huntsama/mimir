@@ -55,6 +55,19 @@ python scripts/fetch_corpus.py /tmp/x      # re-download the source documents
 
 Don't index and ask questions at the same time, because they share the API rate limit.
 
+### Docker
+
+The image holds the code, not the index. Build the index first (`python scripts/ingest.py corpus`), then mount `data/`:
+
+```bash
+docker build -t mimir .
+docker run --env-file .env -p 8080:8080 -v "$PWD/data:/app/data" mimir   # in-memory backend
+```
+
+The container runs as uid 1000, so `data/` must be writable by that user for uploads to be saved. It runs one uvicorn worker, because the in-memory index lives in the process: a second worker would hold its own copy and miss uploads made through the first.
+
+`docker compose up` starts Neo4j and the app with `MIMIR_BACKEND=neo4j`. Neo4j starts empty; load the snapshot from the host with `NEO4J_URI=bolt://localhost:7687 python scripts/ingest.py --to-neo4j`.
+
 ### Use it from an agent (MCP)
 
 `python -m mimir.mcp_server` runs Mimir as an [MCP](https://modelcontextprotocol.io) server over stdio, with three tools: `ask_belgian_rules` (a cited answer, or `abstained: true`), `search_passages` (retrieval only) and `list_documents`. For Claude Code:

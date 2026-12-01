@@ -20,6 +20,7 @@ services:
       MIMIR_BACKEND: neo4j
       NEO4J_URI: bolt://neo4j:7687
     ports: ["8080:8080"]
+    volumes: ["./data:/app/data"]  # extraction cache, and the index when MIMIR_BACKEND=memory
     depends_on:
       neo4j: { condition: service_healthy }
     restart: unless-stopped
