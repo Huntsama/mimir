@@ -16,7 +16,7 @@ class Settings:
     chat_model: str = os.getenv("MIMIR_CHAT_MODEL", "nvidia/nemotron-3.5-lightning-30b-a3b")
     # nemotron-3.5-embed-* returns 500 on any batch and took 19 s per passage (Nov 2026); this one batches fine.
     # Vectors of different models cannot be mixed: after changing this, run scripts/ingest.py --reembed.
-    embed_model: str = os.getenv("MIMIR_EMBED_MODEL", "nvidia/nemotron-3-embed-1b")
+    embed_model: str = os.getenv("MIMIR_EMBED_MODEL", "nvidia/nemotron-3.5-embed-1b")
     # "memory" = NetworkX + NumPy snapshot on disk; "neo4j" = Neo4j graph + native vector index.
     backend: str = os.getenv("MIMIR_BACKEND", "memory")
     index_dir: Path = Path(os.getenv("MIMIR_INDEX_DIR", str(ROOT / "data" / "index")))

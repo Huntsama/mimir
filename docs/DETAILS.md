@@ -87,7 +87,7 @@ Environment variables, read from `.env`. The full list is in `mimir/config.py`.
 | `NVIDIA_API_KEY` | | Required for indexing and questions |
 | `MIMIR_ADMIN_TOKEN` | | Required to upload or remove documents in the app; without it, both are refused |
 | `MIMIR_CHAT_MODEL` | `nvidia/nemotron-3.5-lightning-30b-a3b` | Extraction and answers |
-| `MIMIR_EMBED_MODEL` | `nvidia/nemotron-3-embed-1b` | Vectors |
+| `MIMIR_EMBED_MODEL` | `nvidia/nemotron-3.5-embed-1b` | Vectors |
 | `MIMIR_BACKEND` | `memory` | `memory` or `neo4j` |
 | `MIMIR_TOP_K` | `6` | Passages per search |
 
