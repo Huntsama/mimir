@@ -139,7 +139,7 @@ def decode(data: bytes) -> str:
 
 
 def crawl(start: str, prefix: str, limit: int = 60) -> list[tuple[str, str]]:
-    # ponytail: fixed page limit per section, raise it if a section is reported as truncated.
+    # Fixed page limit per section: raise it if a section is reported as truncated.
     host, seen, todo, out = urlparse(start).netloc, set(), [start], []
     while todo and len(out) < limit:
         url = todo.pop(0)
@@ -163,7 +163,7 @@ def crawl(start: str, prefix: str, limit: int = 60) -> list[tuple[str, str]]:
 
 
 def write_pages(path: Path, pages: list[tuple[str, str]]):
-    # ponytail: an empty page set still writes an empty file; main reports it as failed first.
+    # An empty page set still writes an empty file; main reports it as failed first.
     path.write_text("\n\n".join(f"Source: {u}\n\n{t}" for u, t in pages if t) + "\n")
     print(f"{path.name}: {len(pages)} page(s), {path.stat().st_size // 1024} KB", flush=True)
 

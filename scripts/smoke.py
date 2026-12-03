@@ -54,7 +54,7 @@ def main():
         failed += not ok
         print(f"{'ok  ' if ok else 'FAIL'} {r['latency_s']:6.1f}s {r['usage']['calls']:2d} calls  {q}\n       -> {r['answer'][:220]!r}", flush=True)
         results.append({"ok": ok, "expected": pattern or "(no answer)", "source": source, **r})
-    name = "smoke-results.json" if mode == "hybrid" else f"smoke-results-{mode}.json"  # the explainer reads the hybrid file
+    name = "smoke-results.json" if mode == "hybrid" else f"smoke-results-{mode}.json"
     (ROOT / "data" / name).write_text(json.dumps(results, indent=1))
     print(f"\n{len(results) - failed}/{len(results)} passed ({mode})")
     sys.exit(1 if failed else 0)
