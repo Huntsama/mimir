@@ -119,11 +119,11 @@ The smoke test passes, but **it isn't an accuracy measure**. Bugs were fixed aga
 
 ## Limits
 
-- **Small, self-written evaluation.** The 64 questions were drafted from the same 12 documents the index holds, and the scores come from one run. One question is about 2 points of answerable accuracy. See [EVAL.md](EVAL.md).
+- **Small, self-written evaluation.** The 64 questions were drafted from the same 12 documents the index holds, and the answer scores are the mean of three runs. One question is about 2 points of answerable accuracy, and 13 of the 64 questions changed outcome between runs. See [EVAL.md](EVAL.md).
 - **Coverage.** Most Belgian statutes have no English text, so the index is mainly official explanatory pages. Salary thresholds and the minimum wage come from secondary sources, marked in `corpus/SOURCES.md`.
 - **The checks can miss.** `verify` uses the same model that wrote the claim, so their errors may correlate. Answers vary between runs and can include true claims that weren't asked for.
 - **The country check is a fixed list.** It can refuse a question that only mentions a listed country ("My wife lives in Morocco, how can she join me?"). Countries not on the list rely on `verify`.
-- **Speed.** The free API tier throttles even one call at a time, so a question takes from about 15 seconds to over 2 minutes. In the evaluation run the median was 11.3 seconds and the slowest took 224 seconds; questions refused by the country check took 1 to 4 seconds.
+- **Speed.** The free API tier throttles even one call at a time, so the time per question varies. In the three evaluation runs of 1 Dec the median was 10 seconds and the slowest question took 47 seconds; in the 15 Nov run one question took 224 seconds. Questions refused by the country check return in 1 to 2 seconds.
 - **Neo4j and Docker are untested.** `Neo4jStore` and `docker-compose.yml` exist, but neither has been run. The default in-memory backend is the one that has been tested.
 - **Rules change.** Required documents and fees vary by commune, and sources can go out of date. Check the cited source and your commune.
 - **Sharing.** Reuse terms of the websites and firm summaries haven't been checked, so check them before publishing the corpus or an index built from it. The index also contains names from public contact pages.

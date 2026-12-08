@@ -71,7 +71,7 @@ The index in `data/` isn't in the repository. More commands (smoke test, evaluat
 
 ## Limits
 
-- **Small, self-written evaluation**: 64 questions drafted from the corpus, one run, "correct" is a pattern match on the key fact.
+- **Small, self-written evaluation**: 64 questions drafted from the corpus, three runs, "correct" is a pattern match on the key fact.
 - **Coverage**: mostly official English explanatory pages; most Belgian statutes have no English text.
 - **The checks can miss**: `verify` uses the same model that wrote the claim, and a real quote about the wrong rule passes both checks.
 - **Rules change**: required documents and fees vary by commune. Check the cited source and your commune.
