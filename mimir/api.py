@@ -34,7 +34,7 @@ def setup_error(request: Request, e: RuntimeError):  # missing API key, or an in
     return JSONResponse({"detail": str(e)}, 503)
 
 
-# shortcut: per-process, in-memory rate limit; use a shared store (Redis) when running several replicas.
+# Per-process, in-memory rate limit; use a shared store (Redis) when running several replicas.
 _hits: dict[str, deque] = defaultdict(deque)
 RATE_LIMIT = 20  # requests per minute per client IP on LLM-backed endpoints
 

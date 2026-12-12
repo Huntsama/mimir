@@ -75,7 +75,7 @@ ANALYZE_SYSTEM = """List the key terms of a question about Belgian law, public a
 Return JSON: {"entities": ["the laws, authorities, procedures and topics it names, in English"]}"""
 
 # The corpus covers Belgium only, and the model did not reliably refuse "Blue Card in Germany", so code decides.
-# Known limit of a fixed list: "My wife lives in Morocco, how can she join me?" is refused until it says "in Belgium",
+# Known limit of a fixed list: "My spouse lives in Morocco, how can they join me?" is refused until it says "in Belgium",
 # and a country not listed still reaches verify.
 _ABROAD = re.compile(r"\b(?:in|to)\s+(?:the\s+)?(?:Austria|Bulgaria|Canada|Croatia|Cyprus|Czechia|Denmark|Estonia|Finland|France|Germany|Greece"
                      r"|Hungary|Ireland|Italy|Japan|Latvia|Lithuania|Luxembourg|Malta|Morocco|Netherlands|Norway|Poland|Portugal|Romania"
