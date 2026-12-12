@@ -45,7 +45,7 @@ To index next, English, kept out for now because indexing runs into the API rate
 | `be-justice-system-e-justice.txt` | Belgian courts | [EU e-Justice Portal](https://e-justice.europa.eu/topics/taking-legal-action/legal-systems-eu-and-national/national-justice-systems/be_en) | Official explanatory |
 | `eu-*` (4 files) | Students and researchers (2016/801), Blue Card (2021/1883), single permit (2024/1233), free movement (2004/38) | EU Publications Office, same text as EUR-Lex | Official, as adopted; directives bind Belgium through national law, and later amendments may be missing |
 
-Also available, not indexed: GDPR, Data Protection Act, European Convention on Human Rights, well-being at work, belgium.be justice pages. The old Dutch files, rulings and index are in `_old-and-duplicates/mimir-dutch-corpus-2026-11-04`.
+Also available, not indexed: GDPR, Data Protection Act, European Convention on Human Rights, well-being at work, belgium.be justice pages.
 
 ## Looked for, not found
 
