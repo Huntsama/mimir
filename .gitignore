@@ -6,3 +6,23 @@ __pycache__/
 .DS_Store
 data/
 scripts/blocklist.txt
+
+# Third-party texts: kept locally, not redistributed (see corpus/SOURCES.md)
+corpus/be-salary-thresholds-2026-firm-summaries.txt
+corpus/be-student-job-650-hours-firm-summaries.txt
+corpus/be-minimum-wage.txt
+corpus/be-search-year-universities.txt
+corpus/be-commune-registration-guides.txt
+corpus-later/en/be-study-progress-rule-kb-7-may-2026-explainer-translated.txt
+corpus-later/fr/ar-registres-population-etrangers-1992.pdf
+corpus-later/fr/loi-cohabitation-legale.pdf
+corpus-later/en/vub-appeals-student-services-en.pdf
+corpus-later/en/vub-code-of-conduct-education-en.pdf
+corpus-later/en/vub-disciplinary-regulations-en.pdf
+corpus-later/en/vub-faculty-engineering-2026-2027-en.pdf
+corpus-later/en/vub-generative-ai-guidelines-en.txt
+corpus-later/en/vub-oer-2026-2027-en.pdf
+corpus-later/en/vub-oer-addendum-en.pdf
+corpus-later/en/vub-participation-rules-en.pdf
+corpus-later/en/vub-phd-regulations-en.pdf
+corpus-later/en/vub-student-life-codex-en.pdf

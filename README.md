@@ -77,3 +77,7 @@ The index in `data/` isn't in the repository. More commands (smoke test, evaluat
 - **Rules change**: required documents and fees vary by commune. Check the cited source and your commune.
 
 The full list (country check, speed, Neo4j, sharing terms) is in [docs/DETAILS.md](docs/DETAILS.md#limits).
+
+## License
+
+Code: [MIT](LICENSE). The corpus texts belong to their publishers; see [corpus/SOURCES.md](corpus/SOURCES.md).
