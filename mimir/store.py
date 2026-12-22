@@ -23,6 +23,28 @@ def tokens(text: str) -> list[str]:
     return [w for w in re.findall(r"\w+", text.lower()) if len(w) > 1 and w not in STOPWORDS]
 
 
+_PAGE = re.compile(r"Source: (https?://\S+)")
+
+
+def page_urls(chunks) -> dict[str, list[str]]:
+    """chunk id -> the web pages its text comes from, in order; more than one when it runs over a page boundary.
+    Corpus files join many pages, each opened by a "Source: <url>" line. Without it, "the applicant has 15 days"
+    (commune) and "30 days" (embassy) read as the same rule."""
+    out, last = {}, {}
+    for c in sorted(chunks, key=lambda c: (c["doc_id"], c["idx"])):
+        found = _PAGE.findall(c["text"])
+        before = [] if c["text"].startswith("Source: ") else last.get(c["doc_id"], [])
+        out[c["id"]] = list(dict.fromkeys(before + found))
+        if found:
+            last[c["doc_id"]] = found[-1:]
+    return out
+
+
+def page_words(url: str) -> str:
+    """The path of a page as words, for search and prompts: ".../study/renewal" -> "study renewal"."""
+    return " ".join(re.findall(r"[^\W_]+", url.split("://")[-1].partition("/")[2]))
+
+
 class MemoryStore:
     """NetworkX graph + NumPy vector matrix, persisted as JSON + NPZ. The default backend."""
 
@@ -38,6 +60,7 @@ class MemoryStore:
         self._evec: dict[str, np.ndarray] = {}
         self._mat = None
         self._bm25 = None
+        self._pages = None
         self.load()
 
     # ----- writes
@@ -58,7 +81,7 @@ class MemoryStore:
         self._cvec[chunk.id] = np.asarray(vec, np.float32)
         for k in self.chunks[chunk.id]["entities"]:
             self.mentions[k].add(chunk.id)
-        self._mat = self._bm25 = None
+        self._mat = self._bm25 = self._pages = None
 
     def add_relation(self, src, tgt, rtype, desc, doc_id, quote=""):
         if src in self.entities and tgt in self.entities and src != tgt:
@@ -79,7 +102,7 @@ class MemoryStore:
             self._evec.pop(k, None)
             self.mentions.pop(k, None)
             self.g.remove_node(k)
-        self._mat = self._bm25 = None
+        self._mat = self._bm25 = self._pages = None
         return True
 
     # ----- persistence
@@ -120,6 +143,14 @@ class MemoryStore:
                          ek, np.stack([self._evec[k] for k in ek]) if ek else np.zeros((0, 1)))
         return self._mat
 
+    def pages(self, chunk_id) -> list[str]:
+        if self._pages is None:
+            self._pages = page_urls(self.chunks.values())
+        return self._pages.get(chunk_id, [])
+
+    def section(self, chunk_id) -> str:
+        return page_words((self.pages(chunk_id) or [""])[0])
+
     def search_chunks(self, qvec, k):
         ck, cm, _, _ = self._matrices()
         if not ck:
@@ -131,7 +162,7 @@ class MemoryStore:
         """BM25 (k1=1.2, b=0.75) over chunk text. Chunks sharing no term with the query are not returned."""
         if self._bm25 is None:
             ids = list(self.chunks)
-            tfs = [Counter(tokens(self.chunks[c]["text"])) for c in ids]
+            tfs = [Counter(tokens(self.section(c) + " " + self.chunks[c]["text"])) for c in ids]
             lens = [sum(tf.values()) for tf in tfs]
             self._bm25 = (ids, tfs, lens, sum(lens) / max(len(lens), 1), Counter(t for tf in tfs for t in tf))
         ids, tfs, lens, avg, df = self._bm25
@@ -260,6 +291,12 @@ class Neo4jStore:
         pass  # Neo4j commits each write transaction
 
     # ----- reads
+    def pages(self, chunk_id) -> list[str]:
+        return []
+
+    def section(self, chunk_id) -> str:
+        return ""  # page context is only worked out by the in-memory backend
+
     @staticmethod
     def _chunk(r):
         return {"id": r["id"], "doc_id": r["doc_id"], "idx": r["idx"], "page": r.get("page"), "text": r["text"],
