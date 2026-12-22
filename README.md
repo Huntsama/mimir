@@ -6,7 +6,7 @@ A wrong answer about a residence permit can cost someone a deadline, so the desi
 
 ![An answer in Mimir: each claim with its quote, and the source passage open with the quote highlighted](docs/answer.png)
 
-**Status: working end to end, first evaluation done.** It runs locally over 12 English documents (368 passages, 1,550 entities, 1,403 relations). Details on every step, design decision and setting are in [docs/DETAILS.md](docs/DETAILS.md).
+**Status: working end to end, evaluated twice; full search on version 2 is still to be measured.** It runs locally over 12 English documents (368 passages, 1,550 entities, 1,403 relations). Details on every step, design decision and setting are in [docs/DETAILS.md](docs/DETAILS.md).
 
 ## How it works
 
@@ -93,4 +93,4 @@ The full list (country check, speed, Neo4j, sharing terms) is in [docs/DETAILS.m
 
 ## License
 
-Code: [MIT](LICENSE). The corpus texts belong to their publishers; see [corpus/SOURCES.md](corpus/SOURCES.md).
+Code and documentation: [MIT](LICENSE). The corpus texts belong to their publishers; see [corpus/SOURCES.md](corpus/SOURCES.md).
