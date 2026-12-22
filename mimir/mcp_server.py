@@ -42,7 +42,8 @@ def ask_belgian_rules(question: str, mode: str = "hybrid") -> dict:
         for m in c["cites"]:
             if m.startswith("S") and 0 < int(m[1:]) <= len(sources):
                 s = sources[int(m[1:]) - 1]
-                cites.append({"marker": m, "document": s["title"], "page": s.get("page"), "quotes": c["quotes"].get(m, [])})
+                cites.append({"marker": m, "document": s["title"], "page": s.get("page"), "urls": s.get("urls", []),
+                              "quotes": c["quotes"].get(m, [])})
             else:
                 cites.append({"marker": m})
         claims.append({"text": c["text"], "sources": cites})

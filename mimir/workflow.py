@@ -379,7 +379,7 @@ def ask(question: str, mode: str = "hybrid") -> dict:
             "explanation": {"seed_entities": [e["name"] for e in s.get("seeds", [])],
                             "reasoning_path": [s["facts"][i - 1] for i in cited_facts],
                             "corrective_retries": max(0, s.get("attempts", 1) - 1)},
-            "sources": [{**{k: c[k] for k in ("id", "doc_id", "score", "via", "text")}, "page": c.get("page"),
+            "sources": [{**{k: c[k] for k in ("id", "doc_id", "score", "via", "text")}, "page": c.get("page"), "urls": get_store().pages(c["id"]),
                          "title": titles.get(c["doc_id"], c["doc_id"])} for c in s["chunks"]],
             "facts": [{k: f[k] for k in ("source", "type", "target")} for f in s["facts"]],
             "graph": s["graph"], "trace": s["trace"], "started": round(t0, 3), "usage": usage,

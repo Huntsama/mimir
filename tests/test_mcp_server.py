@@ -19,7 +19,7 @@ def test_answer_maps_citations(monkeypatch):
             "sources": [{"title": "be-student-job-official", "page": None}]}
     monkeypatch.setattr(mcp_server, "ask", lambda q, mode: fake)
     out = mcp_server.ask_belgian_rules("How many hours?")
-    assert out["claims"][0]["sources"][0] == {"marker": "S1", "document": "be-student-job-official", "page": None,
+    assert out["claims"][0]["sources"][0] == {"marker": "S1", "document": "be-student-job-official", "page": None, "urls": [],
                                               "quotes": ["650 hours"]}
     assert out["model_calls"] == 4 and out["abstained"] is False
 

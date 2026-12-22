@@ -268,6 +268,7 @@ main { flex: 1; width: 100%; max-width: 78rem; margin: 0 auto; padding: 2.5rem v
 .passage-head h3 { font: 500 1.08rem/1.35 var(--serif); margin-top: .3rem; }
 .passage-file { margin-top: .2rem; font-size: .78rem; color: var(--ink-3); overflow-wrap: anywhere; }
 .passage-text { font: 400 1.03rem/1.68 var(--serif); }
+.passage-links { margin-top: .5rem; font-size: .82rem; overflow-wrap: anywhere; }
 .passage-note { margin-top: .9rem; padding-top: .7rem; border-top: 1px solid var(--rule); font-size: .82rem; color: var(--ink-3); }
 
 /* ---------- pages */

@@ -193,8 +193,12 @@ function passageHtml(m, claimIndex) {
   return `<header class="passage-head"><p class="label">Source ${esc(m.slice(1))}${s.page ? ` · page ${esc(s.page)}` : ""}</p><h3>${esc(name)}</h3>
       ${name !== s.title ? `<p class="passage-file">${esc(s.title)}</p>` : ""}</header>
     <div class="passage-text" dir="auto">${markQuotes(s.text, quotes)}</div>
-    <p class="passage-note">${quotes.length ? "Highlighted: the words checked against this passage. " : ""}Found by ${esc(viaText(s.via))}.</p>`;
+    <p class="passage-note">${quotes.length ? "Highlighted: the words checked against this passage. " : ""}Found by ${esc(viaText(s.via))}.</p>${pageLinks(s.urls)}`;
 }
+
+// A passage can run over a page boundary: then both pages are linked, as the quote may be on either.
+const pageLinks = (urls = []) => urls.length
+  ? `<p class="passage-links">Read the original: ${urls.map((u) => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(new URL(u).hostname + new URL(u).pathname)}</a>`).join(", ")}</p>` : "";
 
 const wide = matchMedia("(min-width: 64rem)");
 // Scroll only if the highlight is out of sight, stopping below the sticky document header.
