@@ -137,7 +137,7 @@ def retrieve(state: State) -> State:
     keep = [c["id"] for c, _ in hits.get("vector", [])[:VECTOR_KEEP]]  # the graph adds evidence, it never displaces it
     top = keep + [cid for cid in sorted(fused, key=lambda cid: -fused[cid]) if cid not in keep][: k - len(keep)]
     found_by = {name: {c["id"] for c, _ in ranking} for name, ranking in hits.items()}
-    chunks = [{**passages[cid], "score": round(fused[cid], 5),
+    chunks = [{**passages[cid], "section": store.section(cid), "score": round(fused[cid], 5),
                "via": "+".join(name for name, ids in found_by.items() if cid in ids)} for cid in top]
     # A second search adds to the first one's evidence rather than replacing it.
     chunks += [c for c in state.get("chunks", []) if c["id"] not in top][: max(0, k - 2)]
@@ -205,6 +205,8 @@ def validate_claims(raw, chunks, facts) -> tuple[list[dict], int]:
     A claim must end up with at least one passage quote. Graph facts are not checked here: their quote was
     checked against its own passage at indexing time, but that passage may not be among the retrieved ones,
     so a claim citing only facts would reach the reader with no quote they can see.
+"(page: ...)" names the page a passage starts on; use it to tell procedures apart, never quote it.
+If the asker's case depends on something they did not say, state the rule for each case and name the case.
     Returns ([{text, cites, quotes}], number of claims rejected); quotes maps "S#" to its quotes."""
     claims = raw.get("claims") if isinstance(raw, dict) else None
     if not isinstance(claims, list):
@@ -274,7 +276,7 @@ def generate(state: State) -> State:
         state["claims"] = []
         _log(state, "generate", claims=0, rejected=0, abstained=True)
         return state
-    src = "\n\n".join(f"[S{i + 1}] (doc {c['doc_id']}) {c['text']}" for i, c in enumerate(state["chunks"]))
+    src = "\n\n".join(f"[S{i + 1}] {_page_note(c)}{c['text']}" for i, c in enumerate(state["chunks"]))
     facts = "\n".join(_fact_line(i, f) for i, f in enumerate(state["facts"]))
     user = f"QUESTION: {state['question']}\n\nSOURCES:\n{src}\n\nGRAPH FACTS:\n{facts or '(none)'}"
     try:
@@ -291,6 +293,11 @@ def generate(state: State) -> State:
 
 # ---------- 5. verify --------------------------------------------------------------------------
 
+def _page_note(c) -> str:
+    """Which page a passage comes from: the text alone often does not say whose deadline or amount it states."""
+    return f"(page: {c['section']}) " if c.get("section") else ""
+
+
 VERIFY_SYSTEM = """You audit an answer before a reader sees it. Judge each numbered claim using ONLY its evidence.
 - "supported": the evidence itself states the claim. Your own knowledge does not count, even if the claim is true. Sharing words with the claim is not enough. If the claim names a place, category or period, the evidence must state that same one: a table of Belgian amounts does not support a claim about Germany.
 - "relevant": the claim helps answer the QUESTION as asked, about the same place, category and period. An answer about a different country or a different category of person is not relevant.
@@ -300,7 +307,7 @@ Return JSON only: {"verdicts": [{"id": 1, "supported": true, "relevant": true}]}
 
 def _audit_prompt(state) -> str:
     cited = sorted({m for c in state["claims"] for m in c["cites"]}, key=lambda m: (m[0], int(m[1:])))
-    evidence = [f"[{m}] {state['chunks'][int(m[1:]) - 1]['text']}" if m[0] == "S"
+    evidence = [f"[{m}] {_page_note(state['chunks'][int(m[1:]) - 1])}{state['chunks'][int(m[1:]) - 1]['text']}" if m[0] == "S"
                 else _fact_line(int(m[1:]) - 1, state["facts"][int(m[1:]) - 1]) for m in cited]
     claims = "\n".join(f"{i + 1}. {c['text']} (evidence: {', '.join(c['cites'])})" for i, c in enumerate(state["claims"]))
     return f"QUESTION: {state['question']}\n\nEVIDENCE:\n" + "\n\n".join(evidence) + f"\n\nCLAIMS:\n{claims}"

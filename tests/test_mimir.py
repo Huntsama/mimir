@@ -41,7 +41,7 @@ def fake_chat(messages, max_tokens=1024, temperature=0.2):
         return json.dumps({"verdicts": [{"id": i + 1, "supported": True, "relevant": True}
                                         for i in range(len(re.findall(r"^\d+\. ", user, re.M)))]})
     # Answer: one claim quoting the first 20 characters of S1, citing F1 when facts were given.
-    quote = re.search(r"\[S1\] \([^)]*\) (.{20})", user)
+    quote = re.search(r"\[S1\] (?:\(page: [^)]*\) )?(.{20})", user)
     return json.dumps({"claims": [{"text": "Alice knows Python [S9].",
                                    "sources": [{"id": "S1", "quote": quote[1]}] if quote else [],
                                    "facts": ["F1"] if "[F1]" in user else []}]})
@@ -363,7 +363,7 @@ def test_claim_about_what_the_sources_do_not_say_is_an_abstention(mem, monkeypat
     def chat(messages, **kw):
         if "claims" not in messages[0]["content"]:
             return fake_chat(messages)
-        quote = re.search(r"\[S1\] \([^)]*\) (.{20})", messages[-1]["content"])[1]
+        quote = re.search(r"\[S1\] (.{20})", messages[-1]["content"])[1]
         return json.dumps({"claims": [claim("Inburgering is not mentioned in [S1].", [("S1", quote)])]})
     monkeypatch.setattr(llm, "chat", chat)
     r = workflow.ask("Do I have to take the inburgering course?", mode="vector")

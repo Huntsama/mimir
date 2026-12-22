@@ -75,11 +75,12 @@ def run_tool(state, tool, arg) -> str:
     else:
         return f"Unknown tool {tool!r}. Use one of: {', '.join(TOOLS)}."
     have = {c["id"] for c in state["chunks"]}
+    found = [{**c, "section": store.section(c["id"])} for c in found]
     new = [c for c in found if c["id"] not in have]
     state["chunks"] += [{**c, "score": 0, "via": tool.removeprefix("search_")} for c in new]
     if not new:
         return "Nothing new found." if found else "Nothing found."
-    return "\n".join(f"- (doc {c['doc_id']}) {c['text'][:SNIPPET]}" for c in new)
+    return "\n".join(f"- {workflow._page_note(c)}{c['text'][:SNIPPET]}" for c in new)
 
 
 def _decide(state, history) -> dict:
