@@ -70,9 +70,9 @@ def _post(path: str, payload: dict) -> dict:
     raise AssertionError("unreachable")
 
 
-def chat(messages: list[dict], max_tokens: int = 1024, temperature: float = 0.2) -> str:
+def chat(messages: list[dict], max_tokens: int = 1024, temperature: float = 0.2, model: str | None = None) -> str:
     data = _post("/chat/completions", {
-        "model": settings.chat_model,
+        "model": model or settings.chat_model,
         "messages": messages,
         "max_tokens": max_tokens,
         "temperature": temperature,
@@ -110,15 +110,15 @@ def parse_json(text: str):
         return decoder.raw_decode(_MISSING_BRACE.sub(r"\1}]", text[start:]))[0]
 
 
-def chat_json(system: str, user: str, max_tokens: int = 1500):
+def chat_json(system: str, user: str, max_tokens: int = 1500, model: str | None = None):
     msgs = [{"role": "system", "content": system}, {"role": "user", "content": user}]
-    out = chat(msgs, max_tokens=max_tokens, temperature=0)
+    out = chat(msgs, max_tokens=max_tokens, temperature=0, model=model)
     try:
         return parse_json(out)
     except ValueError:
         msgs += [{"role": "assistant", "content": out},
                  {"role": "user", "content": "Return only valid JSON, nothing else."}]
-        return parse_json(chat(msgs, max_tokens=max_tokens, temperature=0))
+        return parse_json(chat(msgs, max_tokens=max_tokens, temperature=0, model=model))
 
 
 EMBED_BATCH = 64

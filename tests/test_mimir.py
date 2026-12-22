@@ -23,7 +23,7 @@ def fake_embed(texts, kind="passage"):
     return m / np.maximum(np.linalg.norm(m, axis=1, keepdims=True), 1e-9)
 
 
-def fake_chat(messages, max_tokens=1024, temperature=0.2):
+def fake_chat(messages, max_tokens=1024, temperature=0.2, model=None):
     system, user = messages[0]["content"], messages[-1]["content"]
     if "knowledge graph" in system and "extract" in system:
         if "Python" in user:

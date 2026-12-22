@@ -13,7 +13,9 @@ load_dotenv(ROOT / ".env")
 class Settings:
     nvidia_api_key: str = os.getenv("NVIDIA_API_KEY", "")
     nvidia_base_url: str = os.getenv("NVIDIA_BASE_URL", "https://integrate.api.nvidia.com/v1")
-    chat_model: str = os.getenv("MIMIR_CHAT_MODEL", "nvidia/nemotron-3.5-lightning-30b-a3b")
+    chat_model: str = os.getenv("MIMIR_CHAT_MODEL", "nvidia/nemotron-3-ultra-550b-a55b")
+    # Checks the answer. A different model from the one that wrote it, so the two do not share the same blind spots.
+    verify_model: str = os.getenv("MIMIR_VERIFY_MODEL", "nvidia/nemotron-3.5-super-vl-120b-a12b")
     # Replaced nemotron-3-embed-1b, which NVIDIA retired on 23 Nov 2026.
     # Vectors of different models cannot be mixed: after changing this, run scripts/ingest.py --reembed.
     embed_model: str = os.getenv("MIMIR_EMBED_MODEL", "nvidia/nemotron-3.5-embed-1b")

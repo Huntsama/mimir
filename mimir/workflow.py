@@ -320,7 +320,7 @@ def verify(state: State) -> State:
     unsupported = off_topic = 0
     if claims:
         try:
-            out = llm.chat_json(VERIFY_SYSTEM, _audit_prompt(state), max_tokens=600)
+            out = llm.chat_json(VERIFY_SYSTEM, _audit_prompt(state), max_tokens=600, model=settings.verify_model)
         except ValueError:
             out = None
         verdicts = out.get("verdicts") if isinstance(out, dict) else None
