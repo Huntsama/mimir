@@ -27,7 +27,7 @@ class Settings:
     neo4j_password: str = os.getenv("NEO4J_PASSWORD", "")
     chunk_size: int = int(os.getenv("MIMIR_CHUNK_SIZE", "1200"))
     chunk_overlap: int = int(os.getenv("MIMIR_CHUNK_OVERLAP", "200"))
-    top_k: int = int(os.getenv("MIMIR_TOP_K", "6"))
+    top_k: int = int(os.getenv("MIMIR_TOP_K", "12"))
     graph_hops: int = int(os.getenv("MIMIR_GRAPH_HOPS", "2"))
     admin_token: str = os.getenv("MIMIR_ADMIN_TOKEN", "")
     max_upload_mb: int = int(os.getenv("MIMIR_MAX_UPLOAD_MB", "20"))

@@ -90,7 +90,7 @@ Environment variables, read from `.env`. The full list is in `mimir/config.py`.
 | `MIMIR_VERIFY_MODEL` | `nvidia/nemotron-3.5-super-vl-120b-a12b` | Checks the answer; a different model from the one that wrote it |
 | `MIMIR_EMBED_MODEL` | `nvidia/nemotron-3.5-embed-1b` | Vectors |
 | `MIMIR_BACKEND` | `memory` | `memory` or `neo4j` |
-| `MIMIR_TOP_K` | `6` | Passages per search |
+| `MIMIR_TOP_K` | `12` | Passages per search |
 
 For the personal-data check, copy `scripts/blocklist.example.txt` to `scripts/blocklist.txt` (git-ignored) and list the names that must never reach a hosted model.
 

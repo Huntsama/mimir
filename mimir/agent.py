@@ -13,11 +13,11 @@ import time
 import httpx
 
 from . import llm, workflow
-from .config import settings
 from .ingest import norm
 from .store import get_store
 
 MAX_STEPS = 5
+STEP_K = 6         # passages per search
 MAX_PASSAGES = 12  # what generate sees; more makes the prompt long for a small model
 SNIPPET = 300
 
@@ -53,7 +53,7 @@ def _facts(nodes, edges, seeds):
 
 def run_tool(state, tool, arg) -> str:
     """Run one tool, add what it found to the evidence, and return what the model gets to read."""
-    store, k = get_store(), settings.top_k
+    store, k = get_store(), STEP_K
     if tool == "list_documents":
         return "\n".join(f"- {d.get('title', d['id'])}" for d in store.documents()) or "(no documents)"
     query = arg.strip() or state["question"]
