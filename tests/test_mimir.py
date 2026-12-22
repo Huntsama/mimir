@@ -560,3 +560,43 @@ def test_api_accepts_agent_mode(mem, monkeypatch):
     monkeypatch.setattr(llm, "chat", chat)
     r = TestClient(app).post("/api/ask", json={"question": "Who writes Python?", "mode": "agent"})
     assert r.status_code == 200 and r.json()["mode"] == "agent"
+
+
+def test_passages_know_the_page_they_start_on():
+    def c(i, text):
+        return {"id": f"d:{i}", "doc_id": "d", "idx": i, "text": text}
+    got = store_mod.page_urls([
+        c(2, "still the visa page. Source: https://x.be/en/study/renewal The applicant has 15 days."),
+        c(1, "The applicant has 30 days."), c(0, "Source: https://x.be/en/study/first-visa Apply at the embassy."),
+        c(3, "The receipt is given."), {"id": "e:0", "doc_id": "e", "idx": 0, "text": "No page line here."}])
+    first, renewal = "https://x.be/en/study/first-visa", "https://x.be/en/study/renewal"
+    assert got == {"d:0": [first], "d:1": [first], "d:2": [first, renewal], "d:3": [renewal], "e:0": []}
+    assert store_mod.page_words(first) == "en study first visa"
+
+
+def test_keyword_search_answers_when_embeddings_are_down(mem, monkeypatch):
+    def down(texts, kind="passage"):
+        raise httpx.HTTPStatusError("DEGRADED", request=None, response=None)
+    monkeypatch.setattr(llm, "embed", down)
+    r = workflow.ask("Who writes Python services?", "hybrid")
+    assert not r["abstained"] and r["sources"][0]["via"] == "lexical"
+    assert r["warnings"].count(workflow.NO_MEANING) == 1
+
+
+def test_official_wording_is_searched_next_to_the_question(mem):
+    state = {"question": "Who gets people their salary?", "query": "Who gets people their salary?", "mode": "lexical", "warnings": []}
+    assert workflow.retrieve(dict(state))["chunks"] == []
+    found = workflow.retrieve({**state, "queries": ["payroll administration"]})["chunks"]
+    assert [c["text"][:3] for c in found] == ["Bob"]
+
+
+def test_another_model_verifies_the_answer(mem, monkeypatch):
+    used = {}
+
+    def chat(messages, **kw):
+        used["verify" if "You audit" in messages[0]["content"] else "other"] = kw.get("model")
+        return fake_chat(messages)
+    monkeypatch.setattr(llm, "chat", chat)
+    workflow.ask("Who knows Python?")
+    assert used == {"verify": workflow.settings.verify_model, "other": None}
+    assert workflow.settings.verify_model != workflow.settings.chat_model
