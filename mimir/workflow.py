@@ -6,12 +6,13 @@
        |                  generate -> verify -> END
        +--(about another country)-----^
 
-analyze   pulls the key terms out of the question, and notices a question about another country.
+analyze   pulls out the key terms, rewords the question the way official pages would, and notices another country.
 retrieve  ranks passages by meaning, by graph links and by keywords, and fuses the rankings.
+          If the embedding service is down it searches by keywords alone, and says so.
 grade     asks the model if the evidence is enough; if not, searches once more with a better query.
 generate  writes claims, each with an exact quote. Code drops any claim whose quote is not in a passage,
           and any claim backed by graph facts alone: a fact can add context, never replace the passage.
-verify    a second model call drops claims the evidence does not state, or that do not answer the question.
+verify    a different model drops claims the evidence does not state, or that do not answer the question.
 
 An answer can come out empty, and that is a result: "the documents do not say", never a guess.
 Modes: hybrid = all three rankings. graph = meaning + graph. vector, lexical = one ranking and no grade step (baselines).
@@ -58,7 +59,7 @@ class State(TypedDict, total=False):
     trace: list
 
 
-def _log(state, step, **info):
+def log_step(state, step, **info):
     state.setdefault("trace", []).append({"step": step, "t": round(time.time(), 3), **llm.current_usage(), **info})
 
 
@@ -101,7 +102,7 @@ def analyze(state: State) -> State:
     state["abroad"] = about_another_country(state["question"])
     if state["abroad"]:
         state.update(seeds=[], chunks=[], facts=[], graph={"nodes": [], "edges": []}, claims=[])
-    _log(state, "analyze", keywords=state["keywords"], queries=state["queries"], abroad=state["abroad"])
+    log_step(state, "analyze", keywords=state["keywords"], queries=state["queries"], abroad=state["abroad"])
     return state
 
 
@@ -123,7 +124,7 @@ def _search_all(rankings):
     return [found[cid] for cid in sorted(fused, key=lambda cid: -fused[cid])]
 
 
-def _graph_search(store, state, qvec):
+def graph_search(store, state, qvec):
     """Link the question to entities (by name, then by meaning) and walk the graph around them."""
     seeds = {e["key"]: e for e in store.entities_by_name([norm(x) for x in state.get("keywords", [])])}
     for e, s in store.search_entities(qvec, 8):
@@ -134,17 +135,43 @@ def _graph_search(store, state, qvec):
     return seeds, nodes, edges, store.chunks_for_entities(near, 3 * settings.top_k)
 
 
+def graph_facts(nodes, edges, seeds) -> list[dict]:
+    """Graph edges as readable facts, those touching the question's own entities first."""
+    names = {n["key"]: n["name"] for n in nodes}
+    facts = [{"source": names.get(e["source"], e["source"]), "type": e["type"],
+              "target": names.get(e["target"], e["target"]), "description": e.get("description", ""),
+              "quote": e.get("quote", ""), "source_key": e["source"], "target_key": e["target"]} for e in edges]
+    return sorted(facts, key=lambda f: -((f["source_key"] in seeds) + (f["target_key"] in seeds)))
+
+
+def _embed_queries(state, queries):
+    """Query vectors, or None with a warning when the embedding service is down."""
+    try:
+        return llm.embed(queries, "query")
+    except httpx.HTTPError:
+        if NO_MEANING not in state["warnings"]:  # a second search would say it twice
+            state["warnings"].append(NO_MEANING)
+        return None
+
+
+def _fuse(store, hits, asked, k) -> list[dict]:
+    """The k best passages over all rankings, each labelled with its page and the searches that found it."""
+    passages = {c["id"]: c for ranking in hits.values() for c, _ in ranking}
+    found_by = {name: {c["id"] for c, _ in ranking} for name, ranking in hits.items()}
+    score = _rrf(*[[c["id"] for c, _ in ranking] for ranking in hits.values()])
+    keep = [c["id"] for c, _ in asked[:KEEP]]  # rewordings and the graph add evidence, they never displace it
+    rest = [cid for cid in sorted(score, key=lambda cid: -score[cid]) if cid not in keep]
+    return [{**passages[cid], "section": store.section(cid), "score": round(score[cid], 5),
+             "via": "+".join(name for name, ids in found_by.items() if cid in ids)}
+            for cid in keep + rest[: k - len(keep)]]
+
+
 def retrieve(state: State) -> State:
     store, k, mode = get_store(), settings.top_k, state.get("mode", "hybrid")
-    hits, seeds, nodes, edges = {}, {}, [], []  # hits: ranking name -> [(passage, score)]
     queries = [state["query"], *state.get("queries", [])]
-    qvecs = None
-    if mode != "lexical":
-        try:
-            qvecs = llm.embed(queries, "query")
-        except httpx.HTTPError:  # the embedding service being down must not take the whole app down
-            if NO_MEANING not in state["warnings"]:  # a second search would say it twice
-                state["warnings"].append(NO_MEANING)
+    qvecs = None if mode == "lexical" else _embed_queries(state, queries)
+
+    hits, seeds, nodes, edges = {}, {}, [], []  # hits: ranking name -> [(passage, score)]
     if mode in ("hybrid", "lexical") or qvecs is None:
         rankings = [store.search_text(q, 3 * k) for q in queries]
         hits["lexical"], asked = _search_all(rankings), rankings[0]
@@ -152,26 +179,16 @@ def retrieve(state: State) -> State:
         rankings = [store.search_chunks(v, 3 * k) for v in qvecs]
         hits["vector"], asked = _search_all(rankings), rankings[0]
         if mode in ("hybrid", "graph"):
-            seeds, nodes, edges, hits["graph"] = _graph_search(store, state, qvecs[0])
+            seeds, nodes, edges, hits["graph"] = graph_search(store, state, qvecs[0])
 
-    passages = {c["id"]: c for ranking in hits.values() for c, _ in ranking}
-    fused = _rrf(*[[c["id"] for c, _ in ranking] for ranking in hits.values()])
-    keep = [c["id"] for c, _ in asked[:KEEP]]  # rewrites and the graph add evidence, they never displace it
-    top = keep + [cid for cid in sorted(fused, key=lambda cid: -fused[cid]) if cid not in keep][: k - len(keep)]
-    found_by = {name: {c["id"] for c, _ in ranking} for name, ranking in hits.items()}
-    chunks = [{**passages[cid], "section": store.section(cid), "score": round(fused[cid], 5),
-               "via": "+".join(name for name, ids in found_by.items() if cid in ids)} for cid in top]
+    chunks = _fuse(store, hits, asked, k)
     # A second search adds to the first one's evidence rather than replacing it.
-    chunks += [c for c in state.get("chunks", []) if c["id"] not in top][: max(0, k - 2)]
-
-    names = {n["key"]: n["name"] for n in nodes}
-    facts = [{"source": names.get(e["source"], e["source"]), "type": e["type"],
-              "target": names.get(e["target"], e["target"]), "description": e.get("description", ""),
-              "quote": e.get("quote", ""), "source_key": e["source"], "target_key": e["target"]} for e in edges]
-    facts.sort(key=lambda f: -((f["source_key"] in seeds) + (f["target_key"] in seeds)))  # closest to the question first
-    state.update(seeds=list(seeds.values()), chunks=chunks, facts=facts[:MAX_FACTS], graph={"nodes": nodes, "edges": edges})
-    _log(state, "retrieve", mode=mode, seeds=[s["name"] for s in seeds.values()], chunks=len(chunks),
-         facts=len(state["facts"]), attempt=state.get("attempts", 0))
+    found = {c["id"] for c in chunks}
+    chunks += [c for c in state.get("chunks", []) if c["id"] not in found][: max(0, k - 2)]
+    state.update(seeds=list(seeds.values()), chunks=chunks, facts=graph_facts(nodes, edges, seeds)[:MAX_FACTS],
+                 graph={"nodes": nodes, "edges": edges})
+    log_step(state, "retrieve", mode=mode, seeds=[s["name"] for s in seeds.values()], chunks=len(chunks),
+             facts=len(state["facts"]), attempt=state.get("attempts", 0))
     return state
 
 
@@ -190,7 +207,7 @@ def grade(state: State) -> State:
     if not sufficient and isinstance(out.get("better_query"), str) and out["better_query"].strip():
         state["query"] = out["better_query"]
     state["retry"] = not sufficient and state["attempts"] < 2
-    _log(state, "grade", sufficient=sufficient, query=state["query"])
+    log_step(state, "grade", sufficient=sufficient, query=state["query"])
     return state
 
 
@@ -258,7 +275,8 @@ def validate_claims(raw, chunks, facts) -> tuple[list[dict], int]:
                 ok = False
                 break
             marks.append(f"F{i + 1}")
-        if ok:  # markers the model typed into the text are replaced by the validated ones
+        if ok:
+            # Drop markers the model typed into the text; the validated ones are added back at the end.
             text = re.sub(r"\s*\[[SF]\d+\]", "", c["text"]).strip()
             k = kept.setdefault(text, {"text": text, "cites": [], "quotes": {}})
             entries[text] += 1
@@ -293,28 +311,32 @@ def _fact_line(i, f) -> str:
     return f"[F{i + 1}] {f['source']} -{f['type']}-> {f['target']}" + (f' (quote: "{f["quote"]}")' if f.get("quote") else "")
 
 
-def _page_note(c) -> str:
+def page_note(c) -> str:
     """Which page a passage comes from: the text alone often does not say whose deadline or amount it states."""
     return f"(page: {c['section']}) " if c.get("section") else ""
 
 
+def _source_line(i, c) -> str:
+    return f"[S{i + 1}] {page_note(c)}{c['text']}"
+
+
 def generate(state: State) -> State:
-    if not state["chunks"]:  # no passage to quote from: no model call
+    if not state["chunks"]:
         state["claims"] = []
-        _log(state, "generate", claims=0, rejected=0, abstained=True)
+        log_step(state, "generate", claims=0, rejected=0, abstained=True)
         return state
-    src = "\n\n".join(f"[S{i + 1}] {_page_note(c)}{c['text']}" for i, c in enumerate(state["chunks"]))
+    src = "\n\n".join(_source_line(i, c) for i, c in enumerate(state["chunks"]))
     facts = "\n".join(_fact_line(i, f) for i, f in enumerate(state["facts"]))
     user = f"QUESTION: {state['question']}\n\nSOURCES:\n{src}\n\nGRAPH FACTS:\n{facts or '(none)'}"
     try:
         raw = llm.chat_json(ANSWER_SYSTEM + ("" if state["facts"] else NO_FACTS_RULE), user, max_tokens=2000)
-    except ValueError:  # unparseable twice: an answer with no valid claim
+    except ValueError:
         raw = None
     claims, rejected = validate_claims(raw, state["chunks"], state["facts"])
     state["claims"] = [c for c in claims if not is_meta_refusal(c["text"])]
     if rejected:
         state["warnings"].append(f"{rejected} generated claim(s) failed the citation check and were removed.")
-    _log(state, "generate", claims=len(state["claims"]), rejected=rejected, refusals=len(claims) - len(state["claims"]))
+    log_step(state, "generate", claims=len(state["claims"]), rejected=rejected, refusals=len(claims) - len(state["claims"]))
     return state
 
 
@@ -329,8 +351,10 @@ Return JSON only: {"verdicts": [{"id": 1, "supported": true, "relevant": true}]}
 
 def _audit_prompt(state) -> str:
     cited = sorted({m for c in state["claims"] for m in c["cites"]}, key=lambda m: (m[0], int(m[1:])))
-    evidence = [f"[{m}] {_page_note(state['chunks'][int(m[1:]) - 1])}{state['chunks'][int(m[1:]) - 1]['text']}" if m[0] == "S"
-                else _fact_line(int(m[1:]) - 1, state["facts"][int(m[1:]) - 1]) for m in cited]
+    evidence = []
+    for m in cited:
+        i = int(m[1:]) - 1
+        evidence.append(_source_line(i, state["chunks"][i]) if m[0] == "S" else _fact_line(i, state["facts"][i]))
     claims = "\n".join(f"{i + 1}. {c['text']} (evidence: {', '.join(c['cites'])})" for i, c in enumerate(state["claims"]))
     return f"QUESTION: {state['question']}\n\nEVIDENCE:\n" + "\n\n".join(evidence) + f"\n\nCLAIMS:\n{claims}"
 
@@ -366,7 +390,7 @@ def verify(state: State) -> State:
     lines = [f"{c['text']} {''.join(f'[{m}]' for m in c['cites'])}" for c in claims]
     state["answer"] = ((NO_ABROAD if state["abroad"] else NO_ANSWER) if not lines
                        else lines[0] if len(lines) == 1 else "\n".join(f"- {x}" for x in lines))
-    _log(state, "verify", kept=len(claims), unsupported=unsupported, off_topic=off_topic)
+    log_step(state, "verify", kept=len(claims), unsupported=unsupported, off_topic=off_topic)
     return state
 
 
@@ -388,24 +412,30 @@ def build_graph():
 _app = None
 
 
+def build_result(state, mode, t0, usage, **explanation) -> dict:
+    """What the API, the MCP server and the evaluation receive, whichever route produced the answer."""
+    store = get_store()
+    titles = {d["id"]: d.get("title", d["id"]) for d in store.documents()}
+    cited_facts = sorted({int(m[1:]) for c in state["claims"] for m in c["cites"] if m[0] == "F"})
+    return {
+        "question": state["question"], "mode": mode,
+        "answer": state["answer"], "claims": state["claims"], "abstained": state["abstained"], "warnings": state["warnings"],
+        "explanation": {"seed_entities": [e["name"] for e in state.get("seeds", [])],
+                        "reasoning_path": [state["facts"][i - 1] for i in cited_facts], **explanation},
+        "sources": [{**{k: c[k] for k in ("id", "doc_id", "score", "via", "text")}, "page": c.get("page"),
+                     "urls": store.pages(c["id"]), "title": titles.get(c["doc_id"], c["doc_id"])} for c in state["chunks"]],
+        "facts": [{k: f[k] for k in ("source", "type", "target")} for f in state["facts"]],
+        "graph": state["graph"], "trace": state["trace"],
+        "started": round(t0, 3), "usage": usage, "latency_s": round(time.time() - t0, 2),
+    }
+
+
 def ask(question: str, mode: str = "hybrid") -> dict:
     global _app
     _app = _app or build_graph()
-    t0 = time.time()
-    usage = llm.start_usage()
-    s = _app.invoke({"question": question, "mode": mode})
-    titles = {d["id"]: d.get("title", d["id"]) for d in get_store().documents()}
-    cited_facts = sorted({int(m[1:]) for c in s["claims"] for m in c["cites"] if m[0] == "F"})
-    return {"question": question, "mode": mode, "answer": s["answer"], "claims": s["claims"], "abstained": s["abstained"],
-            "warnings": s["warnings"],
-            "explanation": {"seed_entities": [e["name"] for e in s.get("seeds", [])],
-                            "reasoning_path": [s["facts"][i - 1] for i in cited_facts],
-                            "corrective_retries": max(0, s.get("attempts", 1) - 1)},
-            "sources": [{**{k: c[k] for k in ("id", "doc_id", "score", "via", "text")}, "page": c.get("page"), "urls": get_store().pages(c["id"]),
-                         "title": titles.get(c["doc_id"], c["doc_id"])} for c in s["chunks"]],
-            "facts": [{k: f[k] for k in ("source", "type", "target")} for f in s["facts"]],
-            "graph": s["graph"], "trace": s["trace"], "started": round(t0, 3), "usage": usage,
-            "latency_s": round(time.time() - t0, 2)}
+    t0, usage = time.time(), llm.start_usage()
+    state = _app.invoke({"question": question, "mode": mode})
+    return build_result(state, mode, t0, usage, corrective_retries=max(0, state.get("attempts", 1) - 1))
 
 
 def recommend_documents(store, qvec, entity_keys, exclude=None, k=5):
