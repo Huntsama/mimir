@@ -24,9 +24,22 @@ flowchart LR
     A -- about another country --> Ans
 ```
 
-`retrieve` merges vector, knowledge-graph and keyword search. `generate` writes claims with exact quotes, and code drops any claim whose quote isn't in a retrieved passage. `verify` is a second model pass that drops claims the evidence doesn't state or that don't answer the question.
+`analyze` also rewords the question the way official pages would ("asylum" becomes "international protection"). `retrieve` merges vector, knowledge-graph and keyword search, and carries on with keywords alone if the embedding service is down. `generate` writes claims with exact quotes, and code drops any claim whose quote isn't in a retrieved passage. `verify` is a different model that drops claims the evidence doesn't state or that don't answer the question.
 
 ## How well it works
+
+**Latest check (22 Dec 2026).** Version 2 uses a larger model to answer, a different one to verify, and tells both which official page each passage comes from. Old and new versions answered 44 new questions, written before the changes, with keyword search only because the embedding service was down:
+
+| One run, keyword search only | Before | After |
+|---|---|---|
+| Answerable questions correct (30) | 22 (73%) | 29 (97%) |
+| Wrong answers | 2 | 0 |
+| Refused although the answer was there | 6 | 1 |
+| Must-refuse questions refused (14) | 11 (79%) | 13 (93%) |
+
+It is one run on a small set, and full search has not been measured on this version yet.
+
+### First version, full search (1 Dec 2026)
 
 Measured on 64 held-out questions (48 answerable, 16 that must be refused) in `eval/questions.jsonl`. They were drafted from the same 12 documents, and the answer step was run three times (the model does not answer identically twice), so treat them as a first reading, not a benchmark. Full tables: [docs/EVAL.md](docs/EVAL.md).
 
@@ -49,7 +62,7 @@ Over three runs, 81% of answerable questions get a correct answer (77 to 83% per
   <img alt="Outcomes per question kind over three runs: eligibility questions give 10 of the 18 wrong answers; not in the documents 10 refused, 8 answered; numbers 43 of 48 correct" src="docs/img/readme-kinds-light.png">
 </picture>
 
-The errors cluster: eligibility questions ("can I, as a ...") give 10 of the 18 wrong answers over three runs, and almost half the questions whose answer is not in the documents get answered anyway. Next is a `verify` step, run by a second model, that checks each claim concerns the same procedure and person as the question.
+The errors cluster: eligibility questions ("can I, as a ...") give 10 of the 18 wrong answers over three runs, and almost half the questions whose answer is not in the documents get answered anyway. These errors led to the changes in the latest version.
 
 ## Run it
 
@@ -71,9 +84,9 @@ The index in `data/` isn't in the repository. More commands (smoke test, evaluat
 
 ## Limits
 
-- **Small, self-written evaluation**: 64 questions drafted from the corpus, three runs, "correct" is a pattern match on the key fact.
+- **Small, self-written evaluation**: 64 and 44 questions drafted from the corpus, "correct" is a pattern match on the key fact.
 - **Coverage**: mostly official English explanatory pages; most Belgian statutes have no English text.
-- **The checks can miss**: `verify` uses the same model that wrote the claim, and a real quote about the wrong rule passes both checks.
+- **The checks can miss**: a real quote about the wrong rule passes the quote check, so catching it depends on `verify`.
 - **Rules change**: required documents and fees vary by commune. Check the cited source and your commune.
 
 The full list (country check, speed, Neo4j, sharing terms) is in [docs/DETAILS.md](docs/DETAILS.md#limits).
