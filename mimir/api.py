@@ -9,13 +9,13 @@ import httpx
 from fastapi import FastAPI, File, Header, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
-from starlette.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
+from starlette.concurrency import run_in_threadpool
 
+from . import agent
 from .config import ROOT, settings
 from .ingest import SUPPORTED, ingest_file
 from .store import get_store
-from . import agent
 from .workflow import ask, recommend_documents
 
 app = FastAPI(title="Mimir", version="1.0.0",

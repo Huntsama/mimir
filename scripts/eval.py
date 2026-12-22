@@ -170,7 +170,7 @@ def pct(x):
 
 def report(qs, rt, at) -> str:
     n_ans, n_ref = sum(not q["abstain"] for q in qs), sum(q["abstain"] for q in qs)
-    lines = [f"# Mimir evaluation", "",
+    lines = ["# Mimir evaluation", "",
              f"Run {time.strftime('%Y-%m-%d %H:%M')}: {len(qs)} held-out questions in `eval/questions.jsonl` "
              f"({n_ans} answerable, {n_ref} that must be refused), chat model `{settings.chat_model}`, "
              f"embeddings `{settings.embed_model}`, top {settings.top_k} passages. Regenerate with `python scripts/eval.py`.", ""]

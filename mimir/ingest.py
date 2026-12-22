@@ -36,7 +36,7 @@ class Extraction:
 # ---------- 1. Loading -------------------------------------------------------------------------
 
 def _ocr_image(img) -> str:
-    import pytesseract  # optional dependency: only needed for scanned documents
+    import pytesseract  # optional: only for scans
     return pytesseract.image_to_string(img)
 
 
@@ -66,7 +66,7 @@ def load_text(path: Path) -> tuple[list[tuple[int | None, str]], bool]:
     if ext == ".pdf":
         from pypdf import PdfReader
         pages = [p.extract_text() or "" for p in PdfReader(path).pages]
-        if sum(len(p.strip()) for p in pages) >= 20 * len(pages):  # a real text layer: no OCR needed
+        if sum(len(p.strip()) for p in pages) >= 20 * len(pages):
             return list(enumerate(pages, 1)), False
         import pypdfium2
         pdf = pypdfium2.PdfDocument(path)
@@ -210,7 +210,7 @@ def ingest_file(store, path: Path, cache: ExtractionCache | None = None) -> dict
     sha = hashlib.sha256(path.read_bytes()).hexdigest()
     docs = {d["id"]: d for d in store.documents()}
     same = next((d for d in docs.values() if d.get("sha256") == sha), None)
-    if same:  # identical content already indexed (under any name): no model calls
+    if same:  # already indexed, maybe under another name
         return {"doc_id": same["id"], "duplicate": True}
     pages, used_ocr = load_text(path)
     pages = [(p, t) for p, t in ((p, clean(t)) for p, t in pages) if t]

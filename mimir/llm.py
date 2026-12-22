@@ -1,8 +1,8 @@
 """Thin client for NVIDIA NIM (OpenAI-compatible) chat and embedding endpoints."""
+import contextvars
 import json
 import os
 import re
-import contextvars
 import threading
 import time
 
@@ -15,7 +15,6 @@ _client = httpx.Client(timeout=120)
 # Client-side pacing (seconds between requests): the free NVIDIA tier allows about 40 requests a minute.
 MIN_INTERVAL = float(os.getenv("MIMIR_MIN_INTERVAL", "1.6"))
 _pace_lock, _last_call = threading.Lock(), [0.0]
-
 
 # Model calls and tokens of the current question. A context variable so concurrent requests stay apart.
 _usage = contextvars.ContextVar("mimir_usage", default=None)
@@ -57,7 +56,7 @@ def _post(path: str, payload: dict) -> dict:
         _pace()
         try:
             r = _client.post(f"{settings.nvidia_base_url}{path}", json=payload, headers=headers)
-        except httpx.TransportError:  # timeout or dropped connection: same backoff as a 5xx
+        except httpx.TransportError:
             if attempt == last:
                 raise
             time.sleep(min(2 ** attempt, 30))
@@ -65,7 +64,7 @@ def _post(path: str, payload: dict) -> dict:
         if r.status_code not in (429, 500, 502, 503, 504) or attempt == last:
             r.raise_for_status()
             return _count(r.json())
-        retry_after = r.headers.get("retry-after", "")  # rate limit / transient: exponential backoff
+        retry_after = r.headers.get("retry-after", "")
         time.sleep(float(retry_after) if retry_after.isdigit() else min(2 ** attempt, 30))
     raise AssertionError("unreachable")
 
@@ -76,7 +75,7 @@ def chat(messages: list[dict], max_tokens: int = 1024, temperature: float = 0.2,
         "messages": messages,
         "max_tokens": max_tokens,
         "temperature": temperature,
-        # Nemotron 3.5 is a reasoning model; we keep thinking off for latency and parse-able output.
+        # These models reason by default: off, for speed and for replies that parse as JSON.
         "chat_template_kwargs": {"enable_thinking": False},
     })
     return (data["choices"][0]["message"].get("content") or "").strip()

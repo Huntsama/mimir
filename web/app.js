@@ -60,7 +60,6 @@ function showView(moveFocus) {
 }
 window.addEventListener("hashchange", () => showView(true));
 
-// Counts, shared by every view.
 function showStats(s) {
   if (!s) return;
   const counts = `${plural(s.documents, "document")}, ${plural(s.chunks, "passage")}`;

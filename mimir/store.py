@@ -28,8 +28,8 @@ _PAGE = re.compile(r"Source: (https?://\S+)")
 
 def page_urls(chunks) -> dict[str, list[str]]:
     """chunk id -> the web pages its text comes from, in order; more than one when it runs over a page boundary.
-    Corpus files join many pages, each opened by a "Source: <url>" line. Without it, "the applicant has 15 days"
-    (commune) and "30 days" (embassy) read as the same rule."""
+    Corpus files join many pages, each opened by a "Source: <url>" line. The page is what tells "the applicant has
+    15 days" (commune) from "30 days" (embassy)."""
     out, last = {}, {}
     for c in sorted(chunks, key=lambda c: (c["doc_id"], c["idx"])):
         found = _PAGE.findall(c["text"])
@@ -243,7 +243,7 @@ class Neo4jStore:
             "CREATE CONSTRAINT entity_key IF NOT EXISTS FOR (e:Entity) REQUIRE e.key IS UNIQUE",
             f"CREATE VECTOR INDEX chunk_vec IF NOT EXISTS FOR (c:Chunk) ON c.embedding OPTIONS "
             f"{{indexConfig: {{`vector.dimensions`: {dim}, `vector.similarity_function`: 'cosine'}}}}",
-            "CREATE FULLTEXT INDEX chunk_text IF NOT EXISTS FOR (c:Chunk) ON EACH [c.text]",  # Lucene BM25
+            "CREATE FULLTEXT INDEX chunk_text IF NOT EXISTS FOR (c:Chunk) ON EACH [c.text]",
             f"CREATE VECTOR INDEX entity_vec IF NOT EXISTS FOR (e:Entity) ON e.embedding OPTIONS "
             f"{{indexConfig: {{`vector.dimensions`: {dim}, `vector.similarity_function`: 'cosine'}}}}",
         ]:
