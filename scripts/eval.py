@@ -20,6 +20,7 @@ import re
 import statistics
 import sys
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -110,31 +111,36 @@ def retrieval_table(rows) -> list[dict]:
     return out
 
 
-def answers(qs, modes, titles) -> list[dict]:
+def answers(qs, modes, titles, workers=1) -> list[dict]:
+    """Questions overlap only while waiting: mimir.llm still spaces the requests, so the quota sees the same rate."""
+    with ThreadPoolExecutor(workers) as pool:
+        return [r for rows in pool.map(lambda q: _answer(q, modes, titles), qs) for r in rows]
+
+
+def _answer(q, modes, titles) -> list[dict]:
     rows = []
-    for q in qs:
-        for mode in modes:
-            try:
-                r = agent.ask(q["question"]) if mode == "agent" else workflow.ask(q["question"], mode)
-            except Exception as e:  # one failure must not lose the whole run
-                rows.append({"id": q["id"], "mode": mode, "error": repr(e)[:300], "correct": False})
-                print(f"ERR  {mode:7s} {q['id']}  {e!r}"[:200], flush=True)
-                continue
-            if q["abstain"]:
-                correct, outcome = r["abstained"], "refused" if r["abstained"] else "answered (should refuse)"
-            elif r["abstained"]:
-                correct, outcome = False, "false refusal"
-            else:
-                correct = bool(re.search(q["expected"], r["answer"], re.I))
-                outcome = "correct" if correct else "wrong"
-            cited = {m for c in r["claims"] for m in c["cites"] if m.startswith("S")}
-            gold_cited = any(is_gold(s, q, titles) for i, s in enumerate(r["sources"]) if f"S{i + 1}" in cited) \
-                if not q["abstain"] else None
-            rows.append({"id": q["id"], "mode": mode, "kind": q.get("kind"), "abstain": q["abstain"],
-                         "correct": correct, "outcome": outcome, "gold_cited": gold_cited,
-                         "claims": len(r["claims"]), "latency_s": r["latency_s"], **r["usage"],
-                         "answer": r["answer"][:600]})
-            print(f"{'ok  ' if correct else 'FAIL'} {mode:7s} {q['id']}  {outcome}", flush=True)
+    for mode in modes:
+        try:
+            r = agent.ask(q["question"]) if mode == "agent" else workflow.ask(q["question"], mode)
+        except Exception as e:  # one failure must not lose the whole run
+            rows.append({"id": q["id"], "mode": mode, "error": repr(e)[:300], "correct": False})
+            print(f"ERR  {mode:7s} {q['id']}  {e!r}"[:200], flush=True)
+            continue
+        if q["abstain"]:
+            correct, outcome = r["abstained"], "refused" if r["abstained"] else "answered (should refuse)"
+        elif r["abstained"]:
+            correct, outcome = False, "false refusal"
+        else:
+            correct = bool(re.search(q["expected"], r["answer"], re.I))
+            outcome = "correct" if correct else "wrong"
+        cited = {m for c in r["claims"] for m in c["cites"] if m.startswith("S")}
+        gold_cited = any(is_gold(s, q, titles) for i, s in enumerate(r["sources"]) if f"S{i + 1}" in cited) \
+            if not q["abstain"] else None
+        rows.append({"id": q["id"], "mode": mode, "kind": q.get("kind"), "abstain": q["abstain"],
+                     "correct": correct, "outcome": outcome, "gold_cited": gold_cited,
+                     "claims": len(r["claims"]), "latency_s": r["latency_s"], **r["usage"],
+                     "answer": r["answer"][:600]})
+        print(f"{'ok  ' if correct else 'FAIL'} {mode:7s} {q['id']}  {outcome}", flush=True)
     return rows
 
 
@@ -198,6 +204,8 @@ def main():
     ap.add_argument("--answers", default="", help="comma-separated modes to answer with, e.g. hybrid,agent")
     ap.add_argument("--no-retrieval", action="store_true")
     ap.add_argument("--limit", type=int, default=0)
+    ap.add_argument("--workers", type=int, default=1, help="questions answered at once; above 1 the latency includes queueing")
+    ap.add_argument("--out", default="", help="write the results here and leave docs/EVAL.md alone")
     args = ap.parse_args()
 
     qs = load_questions(Path(args.questions))
@@ -210,13 +218,14 @@ def main():
     modes = [m for m in args.answers.split(",") if m]
     if bad := set(modes) - set(NAMES):
         raise SystemExit(f"unknown mode(s): {bad}")
-    arows = answers(qs, modes, titles) if modes else []
+    arows = answers(qs, modes, titles, args.workers) if modes else []
     rt, at = retrieval_table(rrows), answer_table(arows, modes)
 
-    out = ROOT / "data" / "eval-results.json"
+    out = Path(args.out) if args.out else ROOT / "data" / "eval-results.json"
     out.write_text(json.dumps({"retrieval": rt, "answers": at, "retrieval_rows": rrows, "answer_rows": arows}, indent=1))
     md = report(qs, rt, at)
-    (ROOT / "docs" / "EVAL.md").write_text(md)
+    if not args.out:
+        (ROOT / "docs" / "EVAL.md").write_text(md)
     print("\n" + md)
 
 
