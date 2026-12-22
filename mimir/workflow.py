@@ -31,9 +31,10 @@ from .store import get_store
 
 RRF_K = 60             # Reciprocal Rank Fusion constant (Cormack et al., 2009)
 ENTITY_MIN_SIM = 0.35  # below this cosine, a question -> entity link is noise
-VECTOR_KEEP = 3        # the best passages by meaning always survive fusion
+KEEP = 3               # the best passages for the question as asked always survive fusion
 MAX_FACTS = 25
 NO_ANSWER = "The indexed documents do not contain enough evidence to answer this question."
+NO_MEANING = "Search by meaning is unavailable right now, so only keywords were searched."
 NO_ABROAD = "These documents cover Belgium only, so they cannot answer a question about another country's rules."
 
 
@@ -43,6 +44,7 @@ class State(TypedDict, total=False):
     keywords: list
     abroad: bool        # the question is about rules outside Belgium: no search, no answer
     query: str         # what is searched; grade may rewrite it
+    queries: list      # the same question in official wording, searched next to it
     attempts: int
     retry: bool
     seeds: list         # graph entities linked to the question
@@ -72,7 +74,9 @@ def _json_or_empty(system, user, max_tokens) -> dict:
 # ---------- 1. analyze -------------------------------------------------------------------------
 
 ANALYZE_SYSTEM = """List the key terms of a question about Belgian law, public authorities or commune procedures.
-Return JSON: {"entities": ["the laws, authorities, procedures and topics it names, in English"]}"""
+The documents are official pages, so they rarely use the asker's words: a "town hall" is a "municipal administration", a "work visa" is a "single permit".
+Return JSON: {"entities": ["the laws, authorities, procedures and topics it names, in English"],
+"queries": ["2 or 3 short searches in the formal English wording an official page would use, each covering the asker's exact status and procedure"]}"""
 
 # The corpus covers Belgium only, and the model did not reliably refuse "Blue Card in Germany", so code decides.
 # Known limit of a fixed list: "My spouse lives in Morocco, how can they join me?" is refused until it says "in Belgium",
@@ -92,10 +96,12 @@ def analyze(state: State) -> State:
     terms = out.get("entities")
     state.update(keywords=[t for t in terms if isinstance(t, str)] if isinstance(terms, list) else [],
                  query=state["question"], attempts=0, warnings=[])
+    queries = out.get("queries")
+    state["queries"] = [q for q in queries if isinstance(q, str) and q.strip()][:3] if isinstance(queries, list) else []
     state["abroad"] = about_another_country(state["question"])
     if state["abroad"]:
         state.update(seeds=[], chunks=[], facts=[], graph={"nodes": [], "edges": []}, claims=[])
-    _log(state, "analyze", keywords=state["keywords"], abroad=state["abroad"])
+    _log(state, "analyze", keywords=state["keywords"], queries=state["queries"], abroad=state["abroad"])
     return state
 
 
@@ -108,6 +114,13 @@ def _rrf(*rankings):
         for rank, cid in enumerate(ranking):
             score[cid] += 1 / (RRF_K + rank + 1)
     return score
+
+
+def _search_all(rankings):
+    """One ranking out of the rankings of several wordings of the question."""
+    found = {c["id"]: (c, s) for ranking in reversed(rankings) for c, s in ranking}
+    fused = _rrf(*[[c["id"] for c, _ in ranking] for ranking in rankings])
+    return [found[cid] for cid in sorted(fused, key=lambda cid: -fused[cid])]
 
 
 def _graph_search(store, state, qvec):
@@ -124,17 +137,26 @@ def _graph_search(store, state, qvec):
 def retrieve(state: State) -> State:
     store, k, mode = get_store(), settings.top_k, state.get("mode", "hybrid")
     hits, seeds, nodes, edges = {}, {}, [], []  # hits: ranking name -> [(passage, score)]
-    if mode in ("hybrid", "lexical"):
-        hits["lexical"] = store.search_text(state["query"], 3 * k)
+    queries = [state["query"], *state.get("queries", [])]
+    qvecs = None
     if mode != "lexical":
-        qvec = llm.embed([state["query"]], "query")[0]
-        hits["vector"] = store.search_chunks(qvec, 3 * k)
-    if mode in ("hybrid", "graph"):
-        seeds, nodes, edges, hits["graph"] = _graph_search(store, state, qvec)
+        try:
+            qvecs = llm.embed(queries, "query")
+        except httpx.HTTPError:  # the embedding service being down must not take the whole app down
+            if NO_MEANING not in state["warnings"]:  # a second search would say it twice
+                state["warnings"].append(NO_MEANING)
+    if mode in ("hybrid", "lexical") or qvecs is None:
+        rankings = [store.search_text(q, 3 * k) for q in queries]
+        hits["lexical"], asked = _search_all(rankings), rankings[0]
+    if qvecs is not None:
+        rankings = [store.search_chunks(v, 3 * k) for v in qvecs]
+        hits["vector"], asked = _search_all(rankings), rankings[0]
+        if mode in ("hybrid", "graph"):
+            seeds, nodes, edges, hits["graph"] = _graph_search(store, state, qvecs[0])
 
     passages = {c["id"]: c for ranking in hits.values() for c, _ in ranking}
     fused = _rrf(*[[c["id"] for c, _ in ranking] for ranking in hits.values()])
-    keep = [c["id"] for c, _ in hits.get("vector", [])[:VECTOR_KEEP]]  # the graph adds evidence, it never displaces it
+    keep = [c["id"] for c, _ in asked[:KEEP]]  # rewrites and the graph add evidence, they never displace it
     top = keep + [cid for cid in sorted(fused, key=lambda cid: -fused[cid]) if cid not in keep][: k - len(keep)]
     found_by = {name: {c["id"] for c, _ in ranking} for name, ranking in hits.items()}
     chunks = [{**passages[cid], "section": store.section(cid), "score": round(fused[cid], 5),
@@ -183,6 +205,8 @@ Return JSON only:
              "sources": [{"id": "S1", "quote": "exact words copied from S1 that support the claim"}],
              "facts": ["F2"]}]}
 Leave out anything that does not directly answer the question.
+"(page: ...)" names the page a passage starts on; use it to tell procedures apart, never quote it.
+If the asker's case depends on something they did not say, state the rule for each case and name the case.
 The evidence must be about the same place, category and period as the question: a figure for Belgium is not an answer about another country, and a figure for one category of worker is not an answer about another.
 Every claim cites at least one source [S#] with a quote; graph facts [F#] can be cited next to it, never alone. Each quote is copied exactly from its passage, in the passage's own language and never translated, is at least
 12 characters long, and supports the whole claim, not just shares words with it. At most 8 claims.
@@ -205,8 +229,6 @@ def validate_claims(raw, chunks, facts) -> tuple[list[dict], int]:
     A claim must end up with at least one passage quote. Graph facts are not checked here: their quote was
     checked against its own passage at indexing time, but that passage may not be among the retrieved ones,
     so a claim citing only facts would reach the reader with no quote they can see.
-"(page: ...)" names the page a passage starts on; use it to tell procedures apart, never quote it.
-If the asker's case depends on something they did not say, state the rule for each case and name the case.
     Returns ([{text, cites, quotes}], number of claims rejected); quotes maps "S#" to its quotes."""
     claims = raw.get("claims") if isinstance(raw, dict) else None
     if not isinstance(claims, list):
@@ -271,6 +293,11 @@ def _fact_line(i, f) -> str:
     return f"[F{i + 1}] {f['source']} -{f['type']}-> {f['target']}" + (f' (quote: "{f["quote"]}")' if f.get("quote") else "")
 
 
+def _page_note(c) -> str:
+    """Which page a passage comes from: the text alone often does not say whose deadline or amount it states."""
+    return f"(page: {c['section']}) " if c.get("section") else ""
+
+
 def generate(state: State) -> State:
     if not state["chunks"]:  # no passage to quote from: no model call
         state["claims"] = []
@@ -292,11 +319,6 @@ def generate(state: State) -> State:
 
 
 # ---------- 5. verify --------------------------------------------------------------------------
-
-def _page_note(c) -> str:
-    """Which page a passage comes from: the text alone often does not say whose deadline or amount it states."""
-    return f"(page: {c['section']}) " if c.get("section") else ""
-
 
 VERIFY_SYSTEM = """You audit an answer before a reader sees it. Judge each numbered claim using ONLY its evidence.
 - "supported": the evidence itself states the claim. Your own knowledge does not count, even if the claim is true. Sharing words with the claim is not enough. If the claim names a place, category or period, the evidence must state that same one: a table of Belgian amounts does not support a claim about Germany.
