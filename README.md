@@ -6,7 +6,7 @@ A wrong answer about a residence permit can cost someone a deadline, so the desi
 
 ![An answer in Mimir: each claim with its quote, and the source passage open with the quote highlighted](docs/answer.png)
 
-**Status: working end to end, evaluated twice; full search on version 2 is still to be measured.** It runs locally over 12 English documents (368 passages, 1,550 entities, 1,403 relations). Details on every step, design decision and setting are in [docs/DETAILS.md](docs/DETAILS.md).
+**Status: working end to end and evaluated on held-out questions with keyword search; full search is still to be measured.** It runs locally over 12 English documents (368 passages, 1,550 entities, 1,403 relations). Details on every step, design decision and setting are in [docs/DETAILS.md](docs/DETAILS.md).
 
 ## How it works
 
@@ -28,41 +28,25 @@ flowchart LR
 
 ## How well it works
 
-**Latest check (22 Dec 2026).** Version 2 uses a larger model to answer, a different one to verify, and tells both which official page each passage comes from. Old and new versions answered 44 new questions, written before the changes, with keyword search only because the embedding service was down:
+**Answers (22 Dec 2026).** A larger model answers, a different one verifies, and both are told which official page each passage comes from. Measured on 44 held-out questions in `eval/test.jsonl`, with keyword search only because the embedding service was down:
 
-| One run, keyword search only | Before | After |
-|---|---|---|
-| Answerable questions correct (30) | 22 (73%) | 29 (97%) |
-| Wrong answers | 2 | 0 |
-| Refused although the answer was there | 6 | 1 |
-| Must-refuse questions refused (14) | 11 (79%) | 13 (93%) |
+| One run, keyword search only | Result |
+|---|---|
+| Answerable questions correct (30) | 29 (97%) |
+| Wrong answers | 0 |
+| Refused although the answer was there | 1 |
+| Must-refuse questions refused (14) | 13 (93%) |
 
-It is one run on a small set, and full search has not been measured on this version yet.
+It is one run on a small set, and full search has not been measured yet. Full tables: [docs/EVAL.md](docs/EVAL.md).
 
-### First version, full search (1 Dec 2026)
-
-Measured on 64 held-out questions (48 answerable, 16 that must be refused) in `eval/questions.jsonl`. They were drafted from the same 12 documents, and the answer step was run three times (the model does not answer identically twice), so treat them as a first reading, not a benchmark. Full tables: [docs/EVAL.md](docs/EVAL.md).
+**Search (1 Dec 2026).** The search modes were compared on the 64 questions in `eval/questions.jsonl`:
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/readme-retrieval-dark.png">
   <img alt="Gold passage in the top 6: meaning only 94%, everything 92%, graph plus meaning 90%, keywords only 71%; the three vector modes tie at 69% top 1 and 88% top 3" src="docs/img/readme-retrieval-light.png">
 </picture>
 
-Plain vector search finds the gold passage in the top 6 for 94% of questions; adding the knowledge graph and keywords gives 92%. That gap is one question, so the graph adds nothing measurable to retrieval here. Keywords alone reach 71%.
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/img/readme-outcomes-dark.png">
-  <img alt="Three runs pooled. Answerable questions: 116 of 144 answers correct, 10 refused although the answer was there, 18 wrong. Must-refuse questions: 37 of 48 refused, 11 answered" src="docs/img/readme-outcomes-light.png">
-</picture>
-
-Over three runs, 81% of answerable questions get a correct answer (77 to 83% per run) and 12% get a wrong one (10 to 15%); of the questions it should refuse, it refuses 77% (69 to 81%). The wrong answers came with quotes that passed the quote check: each quote is real, but about a neighbouring rule (the long-term-residence period given for citizenship, the standard salary threshold given to someone under 30). A question takes about 10 seconds at the median and about 5,900 tokens.
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/img/readme-kinds-dark.png">
-  <img alt="Outcomes per question kind over three runs: eligibility questions give 10 of the 18 wrong answers; not in the documents 10 refused, 8 answered; numbers 43 of 48 correct" src="docs/img/readme-kinds-light.png">
-</picture>
-
-The errors cluster: eligibility questions ("can I, as a ...") give 10 of the 18 wrong answers over three runs, and almost half the questions whose answer is not in the documents get answered anyway. These errors led to the changes in the latest version.
+Plain vector search finds the gold passage in the top 6 for 94% of questions; adding the knowledge graph and keywords gives 92%. That gap is one question, so the graph adds nothing measurable to retrieval here. Keywords alone reach 71%, so the answer scores above were measured on the weakest search mode.
 
 ## Run it
 
