@@ -38,7 +38,7 @@ These came from failures seen while testing it, not from a plan:
 - **Saved progress during indexing.** Extraction is slow and rate limited, so finished passages go to a cache and a stopped run carries on where it left off. Calls run one at a time, because on the free tier parallel calls were slower and ran out of retries.
 - **Every passage carries its page.** The corpus files join many web pages. Cut into passages, "the applicant has 15 days" (commune) and "30 days" (embassy) looked like the same rule. The page address now goes into keyword search and both prompts, and the app links to it.
 - **Official wording, next to the asker's.** People write "asylum", the pages say "international protection". On the 64-question set, page context and rewording raised keyword recall@6 from 71% to 83%.
-- **Two different models.** The first model approved claims about the wrong procedure, including its own. A larger model now answers and another one verifies.
+- **Two different models.** A model that verifies its own answer approves claims about the wrong procedure. So a larger model answers and a different one verifies.
 - **Keyword search as the fallback.** On 22 Dec 2026 both hosted embedding models went down, and every mode except keywords stopped working. Search now continues without them and says so.
 - **Refusing a mismatched index.** The app won't search vectors made by a different embedding model. Two models can produce the same vector size, so the search would run and silently return nonsense.
 
@@ -118,7 +118,7 @@ For the personal-data check, copy `scripts/blocklist.example.txt` to `scripts/bl
 
 - **Offline tests** (`pytest`) fake the models and cover the checks, chunking, retrieval, storage and API.
 - **Live smoke test** (`scripts/smoke.py`) asks 16 real questions: 11 with answers looked up by hand in the corpus, and 5 it must refuse.
-- **Evaluation** (`scripts/eval.py`) has two sets. `eval/questions.jsonl` (64) was held out for the first version, and its failures then guided the second, so it is now a tuning set. `eval/test.jsonl` (44) was written before those changes and is the held-out one. Results: [EVAL.md](EVAL.md).
+- **Evaluation** (`scripts/eval.py`) has two sets. `eval/test.jsonl` (44) is the held-out one. The failures on `eval/questions.jsonl` (64) guided the design, so it is a tuning set. Results: [EVAL.md](EVAL.md).
 
 The smoke test passes, but **it isn't an accuracy measure**. Bugs were fixed against those same questions until they passed, so it only shows that the system runs end to end and catches regressions. That is why the evaluation set is kept apart from debugging. The four search modes in the app (everything, graph and meaning, meaning only, keywords only) exist so that set can measure what the graph adds.
 
@@ -128,12 +128,12 @@ The smoke test passes, but **it isn't an accuracy measure**. Bugs were fixed aga
 - **Coverage.** Most Belgian statutes have no English text, so the index is mainly official explanatory pages. Salary thresholds and the minimum wage come from secondary sources, marked in `corpus/SOURCES.md`.
 - **The checks can miss.** A real quote about the wrong rule passes the quote check, so catching it depends on `verify`. Answers vary between runs and can include true claims that weren't asked for.
 - **The country check is a fixed list.** It can refuse a question that only mentions a listed country ("My spouse lives in Morocco, how can they join me?"). Countries not on the list rely on `verify`.
-- **Speed.** The free API tier throttles even one call at a time, so the time per question varies. In the three evaluation runs of 1 Dec the median was 10 seconds and the slowest question took 47 seconds; in the 15 Nov run one question took 224 seconds. Questions refused by the country check return in 1 to 2 seconds.
+- **Speed.** The free API tier throttles even one call at a time, so the time per question varies. With a smaller answer model the median was 10 seconds and the slowest questions took 47 to 224 seconds; the time with the current models is not measured yet. Questions refused by the country check return in 1 to 2 seconds.
 - **Neo4j and Docker are untested.** `Neo4jStore` and `docker-compose.yml` exist, but neither has been run. The default in-memory backend is the one that has been tested.
 - **Rules change.** Required documents and fees vary by commune, and sources can go out of date. Check the cited source and your commune.
 - **Sharing.** Only government and EU texts are in this repository; third-party summaries are downloaded by `scripts/fetch_corpus.py` and not redistributed (see `corpus/SOURCES.md`). Do not publish a built index. The index also contains names from public contact pages.
 
 ## Next
 
-1. Measure this version with full search, three runs on each set, and decide whether `grade` earns its model call.
+1. Measure full search, three runs on each set, and decide whether `grade` earns its model call.
 2. Index the waiting English documents, then the French statutes.
